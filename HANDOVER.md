@@ -7,9 +7,16 @@
 
 # Handover
 
+## Atlas Play passport — 2026-12-27
+
+- A correct answer in any mode stamps the country it was about; the goal is all 89. Rules per question style are in `lib/passport.ts` (`stampsFor`): the named or winning country, every country in a country podium or ratio question, and the countries of cities when they are among the 89. The closest-value question stamps the hidden country and odd-one-out the named country.
+- `components/passport.tsx`: a progress row on the start screen, a passport screen (world map with region zooms, lists by region, "Show only missing countries"), and new stamps on the results screen. New stamps are also named under each answer. Picking a country in a list circles it on the map, so small ones can be found on a phone. The map uses each country's existing `worldPath`; no new data.
+- Stamps are stored in `atlas-passport` (country → first date) in that browser only, saved at once, and kept when a run is quit.
+- Validation: `scripts/check-passport.mjs` added to `npm test`; all ten checks pass. Played in the browser at 375px and desktop, light and dark, without horizontal overflow.
+
 ## Atlas Play link preview and quit check — 2026-12-27
 
-- User picked both from a ranked list; the passport of 89 countries is the next bigger idea, set aside for its own session.
+- User picked both from a ranked list.
 - Shared links now show `assets/brand/atlas-play-social-1200x630.png` (redraw with `scripts/atlas-play/scripts/build-social-card.mjs`). It cannot show a challenge's score, because that part of the link is never sent to a server.
 - Leaving a run with at least one answer asks "Quit this run?" (`components/quit-dialog.tsx`): the X, both logos, and opening another challenge link in the same tab. Closing the tab, refreshing and the browser's Back button do not ask.
 
@@ -33,7 +40,7 @@
 - `components/day-streak.tsx` shows the count, a seven-day strip (filled = played, dashed = forgiven, outlined = today still open) and the next step. It sits above the mode cards and on the daily results screen, and is hidden until a first daily trail is finished. The copied daily result adds "day N in a row" from day 2.
 - Days are stored in `atlas-days` in localStorage, in that browser only. An existing `atlas-daily` record seeds the list. A trail finished after midnight now counts for the day it was started, for both the streak and the daily record.
 - Validation: `scripts/check-streak.mjs` (added to `npm test`) and all existing checks pass; a full daily run, copied text, light/dark and 375px checked in the browser. Published 2026-12-27.
-- Other ideas offered, not built: passport of 89 countries, double or nothing, winning back a life in Survival.
+- Other ideas offered, not built: double or nothing, winning back a life in Survival.
 
 ## Printable paper kits for every equation page — 2026-11-20
 

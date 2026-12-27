@@ -124,6 +124,8 @@ Refresh from this directory: `python scripts/fetch-languages.py`, then `node scr
 
 **Day streak** (`lib/streak.ts`, `components/day-streak.tsx`). Finished daily trails are saved as local dates in `atlas-days`. One missed day is forgiven and adds nothing to the count; two in a row end the streak. A trail counts for the day it was started. Checked by `scripts/check-streak.mjs`.
 
+**Passport** (`lib/passport.ts`, `components/passport.tsx`). Correct answers stamp quiz countries, saved as country → date in `atlas-passport`. Map windows for each region share one shape so the page does not jump. A new question style needs a rule in `stampsFor`, and a new country must sit inside its region's window; `scripts/check-passport.mjs` tests both.
+
 **Challenge links** (`lib/challenge.ts`). Daily and Classic runs are planned up front from a seed. The link holds the seed, settings, per-question scores and a fingerprint of the questions, all after the `#`. If the data or generator changes, the fingerprint no longer matches and the old link is refused. Survival and custom games have no link. Checked by `scripts/check-challenge.mjs`.
 
 **Link preview.** `node scripts/build-social-card.mjs` redraws `assets/brand/atlas-play-social-1200x630.png` with an installed Edge or Chrome; `build.mjs` adds the tags. The picture is the same for every link, because a challenge sits after the `#` and chat apps never see it.

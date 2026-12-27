@@ -15,6 +15,46 @@ main{max-width:1500px}
 .site-mark small{font-size:.54em;transform:translateY(.38em);margin-right:.18em}
 @media(max-width:760px){.site-bar{padding:0 20px}}
 
+/* ---- Passport ---- */
+.passport{max-width:900px;margin:0 auto;padding:18px 0 8px}
+.passport-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px 26px;padding:16px 0;border-top:1px solid var(--line)}
+.passport-row>strong{font-family:Georgia,'Iowan Old Style',serif;font-weight:400;font-size:26px;line-height:1.1}
+.passport-row p{margin:0 0 7px;font-size:15px;line-height:1.45}
+.passport-bar{height:6px;background:var(--atlas-wash)}
+.passport-bar i{display:block;height:100%;background:var(--green)}
+.passport .passport-back{display:flex;align-items:center;gap:6px;font-size:15px;min-height:44px}
+.passport h1{font-size:clamp(32px,5.4vw,48px);line-height:1.1;margin:6px 0 6px}
+.passport-count{font-size:18px;margin:0 0 16px;color:var(--muted)}
+.passport-count strong{font-family:Georgia,'Iowan Old Style',serif;font-weight:400;font-size:30px;color:var(--green)}
+.passport-map{background:var(--paper);padding:12px 0 0;border-bottom:1px solid var(--line)}
+/* The map stays in view beside the lists where there is room for both. */
+@media(max-width:760px),(min-height:900px){.passport-map{position:sticky;top:0;z-index:5}}
+.passport-map svg{display:block;width:100%;height:auto;background:var(--atlas-sheet);border:1px solid var(--line)}
+.passport-map path{cursor:pointer;stroke:var(--atlas-sheet)}
+.passport-map .open{fill:var(--atlas-map);fill-opacity:.45}
+.passport-map .stamped{fill:var(--green)}
+.passport-map path:hover{opacity:.8}
+.passport-map circle{fill:none;stroke:var(--ink);pointer-events:none}
+.passport-map p{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0;padding:8px 0;min-height:44px;font-size:16px;line-height:1.4;color:var(--muted)}
+.passport-map p strong{color:var(--ink);font-weight:600}
+.passport-map .country-flag,.passport-region .country-flag,.new-stamps .country-flag{width:24px;height:18px;margin:0;flex-shrink:0}
+.passport .passport-filter{margin:16px 0 4px}
+.passport-region h2{font-size:24px;margin:20px 0 8px;padding-top:14px;border-top:1px solid var(--line)}
+.passport-region h2 span{font-size:16px;color:var(--muted);margin-left:6px}
+.passport-region ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 16px;list-style:none;margin:0;padding:0}
+.passport-region p{font-size:16px;color:var(--muted);margin:0}
+.passport-region li button{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 8px;background:transparent;border:0;border-radius:2px;color:var(--ink);font-size:16px;line-height:1.25;text-align:left}
+.passport-region li button:hover{background:var(--atlas-sheet)}
+.passport-region li button[aria-pressed=true]{background:var(--atlas-selected)}
+.passport-region .stamped svg{color:var(--green);flex-shrink:0}
+.passport-region .open{color:var(--muted)}
+.passport-region .open .country-flag{opacity:.4;filter:grayscale(1)}
+.verdict-stamp{font-size:16px;line-height:1.5;margin:0 0 8px;color:var(--green)}
+.new-stamps{border-top:1px solid var(--line);padding:16px 0 22px;text-align:left}
+.new-stamps h3{font-size:22px;margin:0 0 10px}
+.new-stamps ul{display:flex;flex-wrap:wrap;gap:8px 18px;list-style:none;margin:0 0 14px;padding:0;font-size:16px}
+.new-stamps li{display:inline-flex;align-items:center;gap:8px}
+
 /* ---- Quit check ---- */
 .quit-dialog{width:min(420px,calc(100vw - 36px));padding:0;border:1px solid var(--line);border-radius:2px;background:var(--atlas-sheet);color:var(--ink)}
 .quit-dialog>div{padding:24px}
@@ -223,6 +263,9 @@ main{max-width:1500px}
  .mode-card strong{font-size:23px}
  .mode-card span,.mode-card em{grid-column:2}
  .mode-card em{padding-top:2px}
+ .passport-row{grid-template-columns:1fr}
+ .passport-row .pill{justify-self:start}
+ .passport-region ul{grid-template-columns:1fr}
  .day-streak{grid-template-columns:auto 1fr;gap:10px 18px}
  .day-streak p{grid-column:1/-1}
  .day-strip{justify-content:flex-end;gap:7px}

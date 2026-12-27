@@ -5,7 +5,7 @@ export function QuitDialog({answered,total,onStay,onQuit}:{answered:number;total
  useEffect(()=>{const d=dialog.current!;if(!d.open)d.showModal();return()=>d.close()},[]);
  return <dialog ref={dialog} className="quit-dialog" aria-labelledby="quit-title" onCancel={e=>{e.preventDefault();onStay()}} onClick={e=>{if(e.target===e.currentTarget)onStay()}}>
   <div><h2 id="quit-title">Quit this run?</h2>
-  <p>You have answered {total?`${answered} of ${total}`:`${answered} question${answered===1?"":"s"}`}. Your score will be lost.</p>
+  <p>You have answered {total?`${answered} of ${total}`:`${answered} question${answered===1?"":"s"}`}. Your score will be lost. Passport stamps are kept.</p>
   <div className="quit-actions"><button type="button" className="primary" autoFocus onClick={onStay}>Keep playing</button><button type="button" className="pill" onClick={onQuit}>Quit run</button></div></div>
  </dialog>
 }

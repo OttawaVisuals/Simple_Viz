@@ -1,12 +1,12 @@
 import {languageMetadata,languageEntries} from "../lib/languages";
 import {PageFeedback,type FeedbackHandle} from "../components/page-feedback";
-import {QuizHelp} from "../components/quiz-help";import {DayStreak} from "../components/day-streak";import {parseDays,addDay,dayStreak} from "../lib/streak";import {QuitDialog} from "../components/quit-dialog";import {Leaderboard,type LeaderboardEntry} from "../components/leaderboard";import {RUN_LENGTH,challengeUrl,readChallenge,runPrint,seedText,newSeed,sum,markOf,type Challenge,type Mark,type Run} from "../lib/challenge";
+import {QuizHelp} from "../components/quiz-help";import {DayStreak} from "../components/day-streak";import {parseDays,addDay,dayStreak} from "../lib/streak";import {PassportRow,PassportView,NewStamps} from "../components/passport";import {stampsFor,parsePassport,addStamps,type Passport} from "../lib/passport";import {QuitDialog} from "../components/quit-dialog";import {Leaderboard,type LeaderboardEntry} from "../components/leaderboard";import {RUN_LENGTH,challengeUrl,readChallenge,runPrint,seedText,newSeed,sum,markOf,type Challenge,type Mark,type Run} from "../lib/challenge";
 import {questionReport} from "../lib/feedback-context";
 import {CountryRanking} from "../components/city-ranking";
 import {questionTitle} from "../lib/presentation";
 import {dataUrl,borderLicenseUrl,visualDataUrl,referenceDataUrl,languageDataUrl} from "../assets";
 "use client";
-import {useEffect,useState,useRef,type MouseEvent} from "react";
+import {useEffect,useMemo,useState,useRef,type MouseEvent} from "react";
 import {AnimatedNumber,useQuizMotion} from "../components/quiz-motion";
 import {ExtraRound,RevealDetails,RevealFigure,extraHelp,isExtra} from "../components/extra-rounds";
 import {Globe2,ArrowRight,ArrowDown,X,Check,GripVertical,MoveVertical,Layers3,BarChart3,ExternalLink,Activity,MapPin,ListOrdered,TrendingUp,SlidersHorizontal,Ratio,ScanSearch,Languages,Flag,Landmark,Building2,CalendarDays,Heart,Flame,Timer,Share2,Swords,RotateCcw,Home as HomeIcon,Minus} from "lucide-react";
@@ -14,7 +14,7 @@ import {closestIndex,generateRound,formatValue,scoreAnswer,awardPoints,canAnswer
 const icons={compare:BarChart3,insert:MoveVertical,rank:Layers3,topfive:ListOrdered,gap:Ratio,exception:ScanSearch,pin:MapPin,estimate:SlidersHorizontal,history:TrendingUp,languages:Languages,flag:Flag,capital:Landmark,whereis:Building2};
 const labels:Record<Kind,string>={compare:"Head to head",insert:"Closest value",rank:"Podium",topfive:"City podium",gap:"Guess the gap",exception:"Odd one out",pin:"Pin the city",estimate:"Estimate",history:"Then vs now",languages:"Languages",flag:"Name the flag",capital:"Capital city",whereis:"City to country"};
 type Mode="daily"|"classic"|"survival"|"practice"|"challenge";
-type Screen="start"|"play"|"done";
+type Screen="start"|"play"|"done"|"passport";
 type LogEntry={title:string;summary:string;kind:Kind;result:Result;award:Award};
 type DailyRecord={date:string;points:number;correct:number;marks:string;scores?:number[]};
 const LIVES=3,SITE="https://madeclear.ca/visualizations/atlas-play.html";
@@ -52,10 +52,14 @@ export default function Home(){
  const[selection,setSelection]=useState<number|null>(null),[order,setOrder]=useState<Country[]>([]),[extraAnswer,setExtraAnswer]=useState<ExtraAnswer>({}),[answered,setAnswered]=useState(false),[last,setLast]=useState<{result:Result;award:Award}|null>(null);
  const[records,setRecords]=useState<{daily:DailyRecord|null;classic:Record<Difficulty,number>;survival:number}>({daily:null,classic:{easy:0,medium:0,hard:0},survival:0}),[days,setDays]=useState<string[]>([]),[newBest,setNewBest]=useState(false),[copied,setCopied]=useState<""|"result"|"challenge">("");
  const day=today();
+ // Passport stamps, the ones earned in this run, and the screen to return to from the passport.
+ const[passport,setPassport]=useState<Passport>({}),[fresh,setFresh]=useState<string[]>([]),[justStamped,setJustStamped]=useState<string[]>([]),[backTo,setBackTo]=useState<Screen>("start");
+ const quizIds=useMemo(()=>new Set(data?.countries.map(c=>c.id)),[data]);
+ function openPassport(){setBackTo(screen);setScreen("passport")}
  busy.current=screen==="play"&&log.length>0;
 
  useEffect(()=>{fetch(dataUrl).then(r=>{if(!r.ok)throw new Error();return r.json() as Promise<Dataset>}).then(d=>setData(normalizeDataset(d))).catch(()=>setError(true));
-  let daily:DailyRecord|null=null;try{daily=JSON.parse(read("atlas-daily")||"null")}catch{}setDays(parseDays(read("atlas-days"),daily?.date));
+  let daily:DailyRecord|null=null;try{daily=JSON.parse(read("atlas-daily")||"null")}catch{}setDays(parseDays(read("atlas-days"),daily?.date));setPassport(parsePassport(read("atlas-passport")));
   setRecords({daily,classic:{easy:Number(read("atlas-best-classic-easy"))||0,medium:Number(read("atlas-best-classic-medium"))||0,hard:Number(read("atlas-best-classic-hard"))||0},survival:Number(read("atlas-best-survival"))||0})},[]);
  useEffect(()=>{if(!sources)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape")setSources(false)};document.addEventListener("keydown",close);return()=>document.removeEventListener("keydown",close)},[sources]);
 
@@ -82,7 +86,7 @@ export default function Home(){
   if(run.current!.print!==c.print){setInvite("outdated");return}start(m,c)
  }
  function start(m:Mode,against:Challenge|null=null){
-  if(!data)return;queue.current=[];plan.current=[];run.current=null;setRival(against);setMode(m);setNumber(1);setPoints(0);setStreak(0);setBestStreak(0);setLives(LIVES);setLog([]);setNewBest(false);setCopied("");
+  if(!data)return;queue.current=[];plan.current=[];run.current=null;setRival(against);setMode(m);setNumber(1);setPoints(0);setStreak(0);setBestStreak(0);setLives(LIVES);setLog([]);setNewBest(false);setCopied("");setFresh([]);setJustStamped([]);
   if(m==="daily")trailDay.current=day.key;
   const seeded:Run|null=against??(m==="daily"?{kind:"daily",seed:day.key,difficulty:"medium",timed:false}:m==="classic"?{kind:"classic",seed:newSeed(),difficulty,timed}:null);
   if(seeded){planRun(m,{kind:seeded.kind,seed:seeded.seed,difficulty:seeded.difficulty,timed:seeded.timed});show(plan.current[0])}
@@ -95,6 +99,8 @@ export default function Home(){
   const result=scoreAnswer(round,selection,order,extraAnswer),award=awardPoints(result,level,streak,clock?(performance.now()-startedAt.current)/1000:undefined);
   setLast({result,award});setAnswered(true);setPoints(p=>p+award.total);const run=result.correct?streak+1:0;setStreak(run);setBestStreak(b=>Math.max(b,run));
   if(mode==="survival"&&!result.correct)setLives(l=>l-1);
+  const stamps=result.correct?stampsFor(round,quizIds).filter(id=>!passport[id]):[];setJustStamped(stamps);
+  if(stamps.length){const kept=addStamps(passport,stamps,day.key);write("atlas-passport",JSON.stringify(kept));setPassport(kept);setFresh(f=>[...f,...stamps])}
   setLog(l=>[...l,{title:questionTitle(round),summary:answerSummary(round),kind:round.type,result,award}])
  }
  // Reveal as soon as the answer is complete: a tap, or the last item dropped. Pin and estimate keep the Check button because they can be adjusted.
@@ -151,6 +157,7 @@ export default function Home(){
    <button type="button" className="mode-card" disabled={!data} onClick={()=>start("classic")}><Globe2 size={22} aria-hidden="true"/><strong>Classic</strong><span>Ten mixed questions at the difficulty you pick.</span><em>{records.classic[difficulty]?`Best ${records.classic[difficulty].toLocaleString("en-US")} pts`:"Play"} <ArrowRight size={15}/></em></button>
    <button type="button" className="mode-card" disabled={!data} onClick={()=>start("survival")}><Heart size={22} aria-hidden="true"/><strong>Survival</strong><span>Three lives. Questions get harder as you go.</span><em>{records.survival?`Best ${records.survival.toLocaleString("en-US")} pts`:"Play"} <ArrowRight size={15}/></em></button>
   </div>
+  {data&&<PassportRow countries={data.countries} passport={passport} onOpen={openPassport}/>}
   <div className="start-options">
    <div className="pill-group" role="group" aria-label="Difficulty for Classic"><span>Difficulty</span>{(["easy","medium","hard"] as Difficulty[]).map(d=><button type="button" key={d} className="pill" aria-pressed={difficulty===d} onClick={()=>{setDifficulty(d);write("atlas-difficulty",d)}}>{d[0].toUpperCase()+d.slice(1)}<small>×{({easy:"1",medium:"1.5",hard:"2"})[d]}</small></button>)}</div>
    <div className="pill-group" role="group" aria-label="Speed bonus"><span>Speed bonus</span><button type="button" className="pill" aria-pressed={timed} onClick={()=>{setTimed(v=>{write("atlas-timed",v?"off":"on");return !v})}}><Timer size={14} aria-hidden="true"/>{timed?"On":"Off"}</button></div>
@@ -191,6 +198,7 @@ export default function Home(){
   {answered&&last&&<div className={`verdict ${markOf(last.result)}`} role="status">
    <div className="verdict-main"><span className="verdict-icon" aria-hidden="true">{last.result.correct?<Check size={20}/>:last.result.fraction>0?<Minus size={20}/>:<X size={20}/>}</span><strong>{headline}</strong><span className="verdict-points">+{last.award.total}<small>pts</small></span></div>
    <p className="verdict-breakdown">{last.award.base} for the answer{last.award.streak?` · +${last.award.streak} streak`:""}{last.award.speed?` · +${last.award.speed} speed`:""}{mode==="survival"&&!last.result.correct?` · one life lost, ${lives} left`:""}</p>
+   {justStamped.length>0&&<p className="verdict-stamp">New passport stamp{justStamped.length>1?"s":""}: <strong>{justStamped.map(id=>data!.countries.find(c=>c.id===id)!.name).join(", ")}</strong></p>}
    <p className="verdict-fact">{round.type==="insert"?`${round.target!.name} is closest to ${round.countries[correctIndex].name}. `:""}{explanation(round,extraAnswer)}</p>
    <RevealFigure round={round} answer={extraAnswer}/>
    <details className="see-data"><summary>See the data</summary><RevealDetails round={round} answer={extraAnswer} motion={motion} source={meta} onSources={()=>setSources(true)}/></details>
@@ -199,6 +207,8 @@ export default function Home(){
   <div className="question-report-action"><button type="button" className="text-button" onClick={()=>feedback.current?.report(questionReport(round,questionTitle(round),[`Game: ${modeLabels[mode]}`,`Difficulty: ${level}`,`City pool: ${mode==="practice"?cityMinimum:1000000}`,`Measure filter: ${mode==="practice"?filter:"all"}`,`Style: ${mode==="practice"?style:"mixed"}`],number,answered,selection,extraAnswer,`${meta.source} · ${meta.year}`))}>Report this question</button></div>
   </section>
  </div>}
+
+ {screen==="passport"&&data&&<PassportView countries={data.countries} passport={passport} onBack={()=>setScreen(backTo)}/>}
 
  {screen==="done"&&<section className="done" aria-label="Results">
   <p className="start-kicker">{mode==="daily"?`Daily trail · ${labelOf(trailDay.current)}`:modeLabels[mode]+(mode==="classic"||mode==="challenge"?` · ${run.current?.difficulty}`:"")}</p>
@@ -210,6 +220,7 @@ export default function Home(){
   {mode==="daily"&&playedToday&&playedToday.points!==points&&<p className="start-note">Your first run today counts: {playedToday.points.toLocaleString("en-US")} pts. This one was practice.</p>}
   {mode==="daily"&&<DayStreak days={days} today={day.key}/>}
   <div className="done-actions"><button type="button" className="primary" onClick={()=>start(mode==="daily"||mode==="challenge"?"classic":mode)}><RotateCcw size={16}/>{mode==="daily"||mode==="challenge"?"Play Classic":"Play again"}</button>{run.current&&<button type="button" className="pill" onClick={()=>void share("challenge")}><Swords size={15}/>{copied==="challenge"?"Link copied":rival?"Challenge them back":"Challenge a friend"}</button>}<button type="button" className="pill" onClick={()=>void share("result")}><Share2 size={15}/>{copied==="result"?"Copied to clipboard":"Copy result"}</button><button type="button" className="pill" onClick={()=>setScreen("start")}><HomeIcon size={15}/>Menu</button></div>
+  {data&&<NewStamps countries={data.countries} ids={fresh} count={data.countries.filter(c=>passport[c.id]).length} onOpen={openPassport}/>}
   {mode==="daily"&&<Leaderboard key={trailDay.current} day={trailDay.current} label={labelOf(trailDay.current)} entry={boardEntry(records.daily?.date===trailDay.current?records.daily:null)}/>}
   <h3>Question by question</h3>
   <ol className="review">{log.map((e,i)=>{const I=icons[e.kind];return <li key={i} className={markOf(e.result)}><span className="review-mark" aria-label={e.result.correct?"Correct":e.result.fraction>0?"Partly right":"Missed"}>{e.result.correct?<Check size={16}/>:e.result.fraction>0?<Minus size={16}/>:<X size={16}/>}</span><div><strong>{e.title}</strong><span><I size={13} aria-hidden="true"/>{e.summary}</span></div><b>+{e.award.total}</b></li>})}</ol>

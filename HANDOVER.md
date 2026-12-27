@@ -7,6 +7,15 @@
 
 # Handover
 
+## Atlas Play phone layout and outlines — 2026-12-27
+
+- On phones, the two top bars are hidden during a run and the action bar stays at the bottom of the screen. Checked at 375 × 700: all 13 question styles fit without scrolling to answer.
+- "Check answer" is shown only for pins and estimates. The other styles already submitted on tap, so their greyed-out button did nothing. The help text said otherwise and is corrected.
+- Repeated wording removed: measure names, help lines and tile hints that said the same as the title, and the head-to-head sentence repeating the two values shown on the tiles.
+- Difficulty and speed bonus sit directly under the game cards (between Classic and Survival on phones).
+- Country outlines come from Natural Earth 1:50m instead of 1:110m and now include nearby islands: New Zealand, Indonesia, Malaysia, the Philippines and Fiji used to show one landmass. Crimea is still left out of Russia's outline. No other data changed; download about 655 KB, up from about 626.
+- Validation: all checks, and the page test now fails if a button or slider is out of reach on a phone.
+
 ## Atlas Play three batches — 2026-12-27
 
 - **First visit:** the download is about 625 KB instead of 1.10 MB. The country data had been bundled twice and the world map three times; nine detailed flags are now small pictures. New visitors see one Play button. "Copy result" and "Challenge a friend" are one button.

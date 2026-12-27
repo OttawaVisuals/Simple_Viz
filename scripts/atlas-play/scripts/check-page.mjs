@@ -39,8 +39,11 @@ try{
   window.pause=ms=>new Promise(r=>setTimeout(r,ms));window.one=s=>document.querySelector(s);
   window.until=async(test,what)=>{for(let i=0;i<60;i++){if(test())return;await pause(50)}throw new Error('Never happened: '+what)};
   window.press=text=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.includes(text));if(!b)throw new Error('No button: '+text);b.click()};
+  window.reach=()=>{if(innerWidth>=700)return;const title=one('.question-head h2')?.textContent,b=one('.game-actions .primary')?.getBoundingClientRect(),slider=one('.estimate-game input[type=range]')?.getBoundingClientRect();
+   if(b&&(b.bottom>innerHeight+1||b.top<0))throw new Error('Button off screen: '+title);if(slider&&!one('.verdict')&&slider.bottom>b.top)throw new Error('Slider under the button: '+title);
+   if(document.querySelector('.site-bar').offsetHeight)throw new Error('Top bars still showing while playing')};
   window.answerAll=async()=>{let turn=0;const next=n=>(turn++*3+1)%n;
-   for(let i=0;i<120&&!one('.done');i++){const go=one('.game-actions .primary'),slider=one('.estimate-game input[type=range]'),map=one('.play-area [role=application]');
+   for(let i=0;i<120&&!one('.done');i++){reach();const go=one('.game-actions .primary'),slider=one('.estimate-game input[type=range]'),map=one('.play-area [role=application]');
     if(one('.verdict')||(go&&!go.disabled))go.click();
     else if(map){map.focus();map.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))}
     else if(slider){Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(slider,(Number(slider.min)*6+Number(slider.max)*4)/10);slider.dispatchEvent(new Event('input',{bubbles:true}))}

@@ -134,7 +134,11 @@ Refresh from this directory: `python scripts/fetch-languages.py`, then `node scr
 
 **First visit.** A browser with no saved play sees one Play button (Classic, easy). `atlas-met` is set after the first finished run or "See all game modes".
 
-**Page size.** The page is about 625 KB compressed; the page test fails above 700. Cities are packed by `lib/city-pack.js` in their original order, because shared links depend on it (`scripts/check-pack.mjs`). The world map is bundled once and reaches the CSS through `--atlas-world`. Flags come from `public/data/flags.json`; rebuild it with `node scripts/build-flags.mjs` after updating `flag-icons` or adding countries. Import quiz data from `assets.ts`, never `countries.json` directly.
+**Phone layout.** While playing at 760px or narrower, the two top bars are hidden (✕ leaves the run) and the action bar stays at the bottom. "Check answer" exists only for pins and estimates (`needsCheck` in `app/page.tsx`); every other answer is checked as soon as it is chosen, so there the bar appears with "Next question". The page test fails if a button or slider ends up out of reach. Titles carry the question: `extraHelp` holds a line only where the title is not enough.
+
+**Outlines.** `python scripts/build-outlines.py` redraws `shape` for every country from Natural Earth's 1:50m map (public domain; the script names the file to put in `data/raw/`), including nearby islands and leaving out far-off territories. Run it after `add-countries.py`, which draws only rough outlines. Maps keep the coarser `worldPath`, because it matches `world.svg`.
+
+**Page size.** The page is about 655 KB compressed; the page test fails above 700. Cities are packed by `lib/city-pack.js` in their original order, because shared links depend on it (`scripts/check-pack.mjs`). The world map is bundled once and reaches the CSS through `--atlas-world`. Flags come from `public/data/flags.json`; rebuild it with `node scripts/build-flags.mjs` after updating `flag-icons` or adding countries. Import quiz data from `assets.ts`, never `countries.json` directly.
 
 **Missing-country runs** use `roundAbout` in `lib/game.ts`, which builds a question whose right answer stamps one chosen country.
 

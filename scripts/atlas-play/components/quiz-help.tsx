@@ -1,6 +1,6 @@
 export function QuizHelp(){
  return <details className="quiz-help"><summary>How to play</summary>
-  <p>Choose an answer, then select <strong>Check answer</strong>. Each answer earns up to 100 points, multiplied by difficulty. Close answers earn part of the points, and a streak of correct answers adds a bonus. Enter checks the answer and moves to the next question.</p>
+  <p>Choose an answer and it is checked at once. On maps and sliders, adjust your answer, then select <strong>Check answer</strong>. Each answer earns up to 100 points, multiplied by difficulty. Close answers earn part of the points, and a streak of correct answers adds a bonus. Enter moves to the next question.</p>
   <dl>
    <div><dt>Daily trail</dt><dd>Ten questions that are the same for everyone on that date. Medium difficulty, no timer. Your first run of the day is the one that counts. Finishing it adds a day to your streak. One missed day is forgiven; two in a row start over. The streak is saved in this browser only.</dd></div>
    <div><dt>Classic</dt><dd>Ten mixed questions at the difficulty you choose. Turn on the speed bonus to earn extra for fast correct answers.</dd></div>

@@ -36,6 +36,57 @@ main{max-width:1500px}
 .start .quiz-help{border-top:1px solid var(--line);border-bottom:0;margin:0;padding:6px 0 0;font-size:15px}
 .start .quiz-help summary{font-size:15px;min-height:44px;padding:10px 0}
 
+/* ---- Day streak ---- */
+.day-streak{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:10px 26px;padding:16px 0;border-top:1px solid var(--line);text-align:left}
+.day-streak>strong{font-family:Georgia,'Iowan Old Style',serif;font-weight:400;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.day-streak p{margin:0;font-size:15px;line-height:1.45;color:var(--ink)}
+.day-streak small{display:block;font-size:14px;color:var(--muted)}
+.day-strip{display:flex;gap:8px;list-style:none;margin:0;padding:0}
+.day-strip li{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:14px;line-height:1;color:var(--muted)}
+.day-strip i{display:block;width:22px;height:22px;border-radius:50%;border:1px solid var(--line)}
+.day-strip .played i{background:var(--atlas-success);border-color:var(--atlas-success)}
+.day-strip .forgiven i{border:2px dashed var(--atlas-success)}
+.day-strip .open i{border:2px solid var(--ink)}
+.day-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.start .day-streak{padding-bottom:20px}
+.done .day-streak{border-bottom:1px solid var(--line);margin-bottom:20px}
+
+/* ---- Challenge and leaderboard ---- */
+.invite{border-top:2px solid var(--green);padding:18px 0 24px}
+.invite>strong{display:block;font-family:Georgia,'Iowan Old Style',serif;font-weight:400;font-size:26px;line-height:1.2}
+.invite p{margin:6px 0 14px;font-size:16px;line-height:1.5;color:var(--muted);max-width:62ch}
+.invite-actions,.board-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.hud-rival{grid-column:1/-1;margin:0;font-size:15px;color:var(--muted);text-align:center;font-variant-numeric:tabular-nums}
+.hud-rival strong{font-weight:600;color:var(--ink)}
+.duel{display:grid;gap:8px;max-width:520px;margin:0 auto 20px}
+.duel>div{display:grid;grid-template-columns:56px minmax(0,1fr) 60px;align-items:center;gap:10px;text-align:left}
+.duel strong{font-weight:500;font-size:16px}
+.duel .done-marks{flex-wrap:nowrap;margin:0;max-width:none;width:100%}
+.duel .done-marks span{flex:1 1 0;width:auto}
+.duel b{font-family:Georgia,'Iowan Old Style',serif;font-weight:400;font-size:20px;text-align:right;font-variant-numeric:tabular-nums}
+.leaderboard{text-align:left;font-size:16px;line-height:1.5;padding-bottom:20px}
+.leaderboard h3{font-size:22px;margin:0;padding:16px 0 8px}
+.done .leaderboard h3{border-top:1px solid var(--line)}
+.leaderboard h3 span{font-size:16px;color:var(--muted);margin-left:6px}
+.leaderboard p{margin:0 0 10px}
+.leaderboard .board-note{font-size:14px;color:var(--muted);margin:10px 0}
+.board-initials{font:inherit;font-size:20px;font-weight:600;letter-spacing:4px;text-transform:uppercase;width:92px;min-height:44px;padding:6px 8px;margin-left:6px;text-align:center;color:var(--ink);background:transparent;border:0;border-bottom:2px solid var(--ink);border-radius:0}
+.board-initials::placeholder{color:var(--muted);opacity:.55}
+.board-initials:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+.leaderboard .board-note a{color:var(--green);text-decoration:underline;text-underline-offset:3px}
+.leaderboard .text-button{font-size:16px;min-height:44px}
+.board-rows{list-style:none;margin:8px 0 0;padding:0}
+.board-rows li{display:grid;grid-template-columns:32px minmax(0,1fr) auto 60px;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.board-rows .mine{background:var(--atlas-selected);box-shadow:-8px 0 0 var(--atlas-selected),8px 0 0 var(--atlas-selected)}
+.board-rank{color:var(--muted);font-variant-numeric:tabular-nums}
+.board-name em{font-style:normal;font-size:14px;color:var(--green);margin-left:8px}
+.board-marks{display:flex;gap:3px}
+.board-marks i{width:8px;height:12px;border-radius:1px}
+.board-marks .full{background:var(--atlas-success)}
+.board-marks .part{background:#c9963b}
+.board-marks .miss{background:var(--atlas-error)}
+.board-rows b{font-family:Georgia,'Iowan Old Style',serif;font-weight:400;font-size:20px;text-align:right;font-variant-numeric:tabular-nums}
+
 /* ---- Score bar ---- */
 .hud{position:sticky;top:0;z-index:8;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;align-items:center;gap:8px 16px;padding:10px 0;background:var(--paper);border-bottom:1px solid var(--line)}
 .hud-quit{display:grid;place-items:center;width:44px;height:44px;background:transparent;border:1px solid var(--line);border-radius:50%;color:var(--muted)}
@@ -152,10 +203,15 @@ main{max-width:1500px}
  .mode-card strong{font-size:23px}
  .mode-card span,.mode-card em{grid-column:2}
  .mode-card em{padding-top:2px}
+ .day-streak{grid-template-columns:auto 1fr;gap:10px 18px}
+ .day-streak p{grid-column:1/-1}
+ .day-strip{justify-content:flex-end;gap:7px}
  .custom-grid{grid-template-columns:1fr}
  .hud{grid-template-columns:auto minmax(0,1fr) auto auto;gap:6px 10px;padding:8px 0}
  .hud-dots,.hud-lives{grid-column:1/-1;grid-row:2}
  .hud-dots span{max-width:none}
+ .board-rows li{grid-template-columns:26px minmax(0,1fr) 54px;gap:10px}
+ .board-marks{display:none}
  .hud-points{font-size:25px;min-width:0}
  .choice-options{grid-template-columns:1fr;gap:9px}
  .choice-option{min-height:56px;padding:11px 14px;font-size:17px}

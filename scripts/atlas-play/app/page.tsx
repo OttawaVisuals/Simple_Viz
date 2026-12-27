@@ -1,6 +1,6 @@
 import {languageMetadata,languageEntries} from "../lib/languages";
 import {PageFeedback,type FeedbackHandle} from "../components/page-feedback";
-import {QuizHelp} from "../components/quiz-help";
+import {QuizHelp} from "../components/quiz-help";import {DayStreak} from "../components/day-streak";import {parseDays,addDay,dayStreak} from "../lib/streak";import {Leaderboard,type LeaderboardEntry} from "../components/leaderboard";import {RUN_LENGTH,challengeUrl,readChallenge,runPrint,seedText,newSeed,sum,markOf,type Challenge,type Mark,type Run} from "../lib/challenge";
 import {questionReport} from "../lib/feedback-context";
 import {CountryRanking} from "../components/city-ranking";
 import {questionTitle} from "../lib/presentation";
@@ -9,27 +9,34 @@ import {dataUrl,borderLicenseUrl,visualDataUrl,referenceDataUrl,languageDataUrl}
 import {useEffect,useState,useRef} from "react";
 import {AnimatedNumber,useQuizMotion} from "../components/quiz-motion";
 import {ExtraRound,RevealDetails,RevealFigure,extraHelp,isExtra} from "../components/extra-rounds";
-import {Globe2,ArrowRight,ArrowDown,X,Check,GripVertical,MoveVertical,Layers3,BarChart3,ExternalLink,Activity,MapPin,ListOrdered,TrendingUp,SlidersHorizontal,Ratio,ScanSearch,Languages,Flag,Landmark,Building2,CalendarDays,Heart,Flame,Timer,Share2,RotateCcw,Home as HomeIcon,Minus} from "lucide-react";
+import {Globe2,ArrowRight,ArrowDown,X,Check,GripVertical,MoveVertical,Layers3,BarChart3,ExternalLink,Activity,MapPin,ListOrdered,TrendingUp,SlidersHorizontal,Ratio,ScanSearch,Languages,Flag,Landmark,Building2,CalendarDays,Heart,Flame,Timer,Share2,Swords,RotateCcw,Home as HomeIcon,Minus} from "lucide-react";
 import {closestIndex,generateRound,formatValue,scoreAnswer,awardPoints,canAnswer,roundSource,explanation,answerSummary,shuffle,availableTypes,trailTypes,modeNames,seededRandom,normalizeDataset,type Difficulty,type Kind,type ExtraAnswer,type Country,type Metric,type Round,type Dataset,type Result,type Award,type Random} from "../lib/game";
 const icons={compare:BarChart3,insert:MoveVertical,rank:Layers3,topfive:ListOrdered,gap:Ratio,exception:ScanSearch,pin:MapPin,estimate:SlidersHorizontal,history:TrendingUp,languages:Languages,flag:Flag,capital:Landmark,whereis:Building2};
 const labels:Record<Kind,string>={compare:"Head to head",insert:"Closest value",rank:"Podium",topfive:"City podium",gap:"Guess the gap",exception:"Odd one out",pin:"Pin the city",estimate:"Estimate",history:"Then vs now",languages:"Languages",flag:"Name the flag",capital:"Capital city",whereis:"City to country"};
-type Mode="daily"|"classic"|"survival"|"practice";
+type Mode="daily"|"classic"|"survival"|"practice"|"challenge";
 type Screen="start"|"play"|"done";
 type LogEntry={title:string;summary:string;kind:Kind;result:Result;award:Award};
-type DailyRecord={date:string;points:number;correct:number;marks:string};
-const RUN_LENGTH=10,LIVES=3,SITE="https://madeclear.ca/visualizations/atlas-play.html";
-const modeLabels:Record<Mode,string>={daily:"Daily trail",classic:"Classic",survival:"Survival",practice:"Custom game"};
+type DailyRecord={date:string;points:number;correct:number;marks:string;scores?:number[]};
+const LIVES=3,SITE="https://madeclear.ca/visualizations/atlas-play.html";
+const modeLabels:Record<Mode,string>={daily:"Daily trail",classic:"Classic",survival:"Survival",practice:"Custom game",challenge:"Challenge"};
 const read=(key:string)=>{try{return localStorage.getItem(key)}catch{return null}};
 const write=(key:string,value:string)=>{try{localStorage.setItem(key,value)}catch{}};
-function today(){const d=new Date(),pad=(n:number)=>String(n).padStart(2,"0");return{key:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,label:d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}}
-const markOf=(r:Result)=>r.correct?"full":r.fraction>0?"part":"miss";
+function today(){const d=new Date(),pad=(n:number)=>String(n).padStart(2,"0");return{key:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,label:dateLabel(d)}}
+const dateLabel=(d:Date)=>d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}),labelOf=(key:string)=>dateLabel(new Date(key+"T12:00"));
+/** The stored first run of a day, in the form the leaderboard takes. Runs saved before the leaderboard existed have no per-question scores. */
+function boardEntry(r:DailyRecord|null):LeaderboardEntry|null{return r?.scores?.length===RUN_LENGTH?{points:r.points,scores:r.scores,marks:r.marks.split(",") as Mark[]}:null}
 function Shape({country,small=false}:{country:Country;small?:boolean}){return <svg className={small?"shape small":"shape"} viewBox="0 0 300 230" role="img" aria-label={`${country.name} outline`}><path d={country.shape}/></svg>}
 
 export default function Home(){
  const [dark,setDark]=useState(()=>window.matchMedia("(prefers-color-scheme: dark)").matches);
  useEffect(()=>{document.documentElement.dataset.theme=dark?"dark":"light"},[dark]);
  const root=useRef<HTMLDivElement>(null),feedback=useRef<FeedbackHandle>(null);
- const queue=useRef<Kind[]>([]),plan=useRef<Round[]>([]),startedAt=useRef(0);
+ const queue=useRef<Kind[]>([]),plan=useRef<Round[]>([]),startedAt=useRef(0),trailDay=useRef("");
+ // A run that others can replay: its seed and settings, and a fingerprint of its questions.
+ const run=useRef<(Run&{print:string})|null>(null);
+ const[invite,setInvite]=useState<Challenge|"broken"|"outdated"|null>(()=>readChallenge(location.hash)),[rival,setRival]=useState<Challenge|null>(null),[boardOpen,setBoardOpen]=useState(false);
+ useEffect(()=>{const update=()=>{const c=readChallenge(location.hash);if(c){setInvite(c);setScreen("start")}};window.addEventListener("hashchange",update);return()=>window.removeEventListener("hashchange",update)},[]);
+ function closeInvite(){setInvite(null);if(location.hash.startsWith("#challenge="))history.replaceState(null,"",location.pathname+location.search)}
  const[motion,setMotion]=useState(false);
  useEffect(()=>{const media=window.matchMedia("(prefers-reduced-motion: reduce)");setMotion(!media.matches&&read("atlas-motion")!=="off");const update=()=>{if(media.matches)setMotion(false)};media.addEventListener("change",update);return()=>media.removeEventListener("change",update)},[]);
  function toggleMotion(){setMotion(v=>{write("atlas-motion",v?"off":"on");return !v})}
@@ -40,17 +47,17 @@ export default function Home(){
  // The run in progress.
  const[round,setRound]=useState<Round|null>(null),[number,setNumber]=useState(1),[points,setPoints]=useState(0),[streak,setStreak]=useState(0),[bestStreak,setBestStreak]=useState(0),[lives,setLives]=useState(LIVES),[log,setLog]=useState<LogEntry[]>([]);
  const[selection,setSelection]=useState<number|null>(null),[order,setOrder]=useState<Country[]>([]),[extraAnswer,setExtraAnswer]=useState<ExtraAnswer>({}),[answered,setAnswered]=useState(false),[last,setLast]=useState<{result:Result;award:Award}|null>(null);
- const[records,setRecords]=useState<{daily:DailyRecord|null;classic:Record<Difficulty,number>;survival:number}>({daily:null,classic:{easy:0,medium:0,hard:0},survival:0}),[newBest,setNewBest]=useState(false),[copied,setCopied]=useState(false);
+ const[records,setRecords]=useState<{daily:DailyRecord|null;classic:Record<Difficulty,number>;survival:number}>({daily:null,classic:{easy:0,medium:0,hard:0},survival:0}),[days,setDays]=useState<string[]>([]),[newBest,setNewBest]=useState(false),[copied,setCopied]=useState<""|"result"|"challenge">("");
  const day=today();
 
  useEffect(()=>{fetch(dataUrl).then(r=>{if(!r.ok)throw new Error();return r.json() as Promise<Dataset>}).then(d=>setData(normalizeDataset(d))).catch(()=>setError(true));
-  let daily:DailyRecord|null=null;try{daily=JSON.parse(read("atlas-daily")||"null")}catch{}
+  let daily:DailyRecord|null=null;try{daily=JSON.parse(read("atlas-daily")||"null")}catch{}setDays(parseDays(read("atlas-days"),daily?.date));
   setRecords({daily,classic:{easy:Number(read("atlas-best-classic-easy"))||0,medium:Number(read("atlas-best-classic-medium"))||0,hard:Number(read("atlas-best-classic-hard"))||0},survival:Number(read("atlas-best-survival"))||0})},[]);
  useEffect(()=>{if(!sources)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape")setSources(false)};document.addEventListener("keydown",close);return()=>document.removeEventListener("keydown",close)},[sources]);
 
  const playedToday=records.daily?.date===day.key?records.daily:null;
  /** Difficulty of question n. The daily trail is always medium; Survival climbs. */
- function levelFor(m:Mode,n:number):Difficulty{return m==="daily"?"medium":m==="survival"?(n<=4?"easy":n<=9?"medium":"hard"):difficulty}
+ function levelFor(m:Mode,n:number):Difficulty{return m==="daily"?"medium":m==="survival"?(n<=4?"easy":n<=9?"medium":"hard"):run.current?.difficulty??difficulty}
  function nextType(types:Kind[],previous:Kind|undefined,rng:Random):Kind{
   if(!queue.current.length)queue.current=shuffle(types,rng);
   if(queue.current[0]===previous&&queue.current.length>1)[queue.current[0],queue.current[1]]=[queue.current[1],queue.current[0]];
@@ -64,13 +71,21 @@ export default function Home(){
   return generateRound(data!,"all",previous,false,nextType(trailTypes("all"),previous,rng),{difficulty:level,rng,mixed:true})
  }
  function show(r:Round){setRound(r);setOrder(r.countries);setExtraAnswer({});setSelection(null);setAnswered(false);setLast(null);startedAt.current=performance.now()}
- function start(m:Mode){
-  if(!data)return;queue.current=[];setMode(m);setNumber(1);setPoints(0);setStreak(0);setBestStreak(0);setLives(LIVES);setLog([]);setNewBest(false);setCopied(false);
-  if(m==="daily"){const rng=seededRandom("atlas-daily-"+day.key);plan.current=[];let previous:Kind|undefined;for(let n=1;n<=RUN_LENGTH;n++){const r=makeRound(m,n,previous,rng);plan.current.push(r);previous=r.type}show(plan.current[0])}
+ /** Daily, Classic and challenge runs are planned up front from a seed, so the same ten questions can be replayed from a link. */
+ function planRun(m:Mode,r:Run){run.current={...r,print:""};queue.current=[];plan.current=[];const rng=seededRandom(seedText(r));let previous:Kind|undefined;for(let n=1;n<=RUN_LENGTH;n++){const q=makeRound(m,n,previous,rng);plan.current.push(q);previous=q.type}run.current.print=runPrint(plan.current)}
+ function accept(c:Challenge){
+  if(!data)return;const m:Mode=c.kind==="daily"&&c.seed===day.key?"daily":"challenge";planRun(m,c);
+  if(run.current!.print!==c.print){setInvite("outdated");return}start(m,c)
+ }
+ function start(m:Mode,against:Challenge|null=null){
+  if(!data)return;queue.current=[];plan.current=[];run.current=null;setRival(against);setMode(m);setNumber(1);setPoints(0);setStreak(0);setBestStreak(0);setLives(LIVES);setLog([]);setNewBest(false);setCopied("");
+  if(m==="daily")trailDay.current=day.key;
+  const seeded:Run|null=against??(m==="daily"?{kind:"daily",seed:day.key,difficulty:"medium",timed:false}:m==="classic"?{kind:"classic",seed:newSeed(),difficulty,timed}:null);
+  if(seeded){planRun(m,{kind:seeded.kind,seed:seeded.seed,difficulty:seeded.difficulty,timed:seeded.timed});show(plan.current[0])}
   else show(makeRound(m,1,undefined));
   setScreen("play")
  }
- const ready=round?canAnswer(round,selection,extraAnswer):false,level=levelFor(mode,number),clock=timed&&mode!=="daily";
+ const ready=round?canAnswer(round,selection,extraAnswer):false,level=levelFor(mode,number),clock=run.current?run.current.timed:timed;
  function submit(){
   if(!round||answered||!ready)return;
   const result=scoreAnswer(round,selection,order,extraAnswer),award=awardPoints(result,level,streak,clock?(performance.now()-startedAt.current)/1000:undefined);
@@ -83,12 +98,14 @@ export default function Home(){
  const over=mode==="survival"?lives<=0:number>=RUN_LENGTH;
  function finish(){
   const correct=log.filter(e=>e.result.correct).length;let best=false;
-  if(mode==="daily"&&!playedToday){const record={date:day.key,points,correct,marks:log.map(e=>markOf(e.result)).join(",")};write("atlas-daily",JSON.stringify(record));setRecords(r=>({...r,daily:record}))}
+  if(mode==="daily"){const kept=addDay(days,trailDay.current);write("atlas-days",JSON.stringify(kept));setDays(kept)}
+  // A trail finished after midnight belongs to the day it was started.
+  if(mode==="daily"&&records.daily?.date!==trailDay.current){const record={date:trailDay.current,points,correct,marks:log.map(e=>markOf(e.result)).join(","),scores:log.map(e=>e.award.total)};write("atlas-daily",JSON.stringify(record));setRecords(r=>({...r,daily:record}))}
   if(mode==="classic"&&points>records.classic[difficulty]){best=true;write("atlas-best-classic-"+difficulty,String(points));setRecords(r=>({...r,classic:{...r.classic,[difficulty]:points}}))}
   if(mode==="survival"&&points>records.survival){best=true;write("atlas-best-survival",String(points));setRecords(r=>({...r,survival:points}))}
-  setNewBest(best);setScreen("done")
+  setNewBest(best);closeInvite();setScreen("done")
  }
- function next(){if(!answered)return;if(over){finish();return}const n=number+1;setNumber(n);show(mode==="daily"?plan.current[n-1]:makeRound(mode,n,round?.type))}
+ function next(){if(!answered)return;if(over){finish();return}const n=number+1;setNumber(n);show(plan.current[n-1]??makeRound(mode,n,round?.type))}
  // Enter checks the answer, then moves on. Ignored while a control that uses Enter has focus.
  useEffect(()=>{if(screen!=="play"||sources)return;const key=(e:KeyboardEvent)=>{if(e.key!=="Enter"||e.repeat)return;const t=e.target as HTMLElement;if(t.closest("button,a,input,select,textarea,summary,[role=application]"))return;if(answered)next();else submit()};document.addEventListener("keydown",key);return()=>document.removeEventListener("keydown",key)});
  useEffect(()=>{window.scrollTo({top:0,behavior:"instant"})},[round,screen]);
@@ -100,8 +117,14 @@ export default function Home(){
  const Icon=round?icons[round.type]:Globe2,correctIndex=round?.target&&round.type==="insert"?closestIndex(round):0;
  const correctCount=log.filter(e=>e.result.correct).length;
  const headline=!last?"":last.result.correct?(last.result.fraction>.999?["Spot on.","Right on the map.","Nailed it.","Exactly right."][number%4]:"Within range."):last.result.fraction>0?"Close.":"Not this time.";
- const shareText=()=>`Atlas Play · ${mode==="daily"?"Daily "+day.label:modeLabels[mode]}\n${points.toLocaleString("en-US")} pts · ${correctCount}/${log.length}\n${log.map(e=>({full:"🟩",part:"🟨",miss:"🟥"})[markOf(e.result)]).join("")}\n${SITE}`;
- async function share(){const text=shareText();try{await navigator.clipboard.writeText(text)}catch{const box=document.createElement("textarea");box.value=text;document.body.appendChild(box);box.select();try{document.execCommand("copy")}catch{}box.remove()}setCopied(true)}
+ const shareText=()=>`Atlas Play · ${mode==="daily"?"Daily "+labelOf(trailDay.current):modeLabels[mode]}\n${points.toLocaleString("en-US")} pts · ${correctCount}/${log.length}${mode==="daily"&&dayStreak(days,day.key).current>1?` · day ${dayStreak(days,day.key).current} in a row`:""}\n${log.map(e=>({full:"🟩",part:"🟨",miss:"🟥"})[markOf(e.result)]).join("")}\n${SITE}`;
+ const challengeText=()=>`I scored ${points.toLocaleString("en-US")} pts on Atlas Play. Same ten questions${run.current!.kind==="daily"?` as the ${labelOf(run.current!.seed)} trail`:` on ${run.current!.difficulty}`}: can you beat me?\n${challengeUrl(SITE,{...run.current!,scores:log.map(e=>e.award.total),marks:log.map(e=>markOf(e.result))})}`;
+ // How the friend was doing after the same number of answers, so nothing is given away early.
+ const rivalPoints=rival?sum(rival.scores.slice(0,log.length)):0,lead=points-rivalPoints;
+ async function share(kind:"result"|"challenge"){const text=kind==="result"?shareText():challengeText();
+  // Phones get the share sheet for a challenge; elsewhere it is copied.
+  if(kind==="challenge"&&navigator.share&&window.matchMedia("(pointer:coarse)").matches){try{await navigator.share({text});return}catch(e){if((e as Error).name==="AbortError")return}}
+  try{await navigator.clipboard.writeText(text)}catch{const box=document.createElement("textarea");box.value=text;document.body.appendChild(box);box.select();try{document.execCommand("copy")}catch{}box.remove()}setCopied(kind)}
 
  return <div className={`app screen-${screen}`} ref={root} data-motion={motion?"on":"off"}>
  <header className="header"><a href="../index.html" className="brand" aria-label="Back to Made clear" title="Back to Made clear"><span className="brand-icon"><Globe2 size={25}/></span>atlas<span className="brand-light">play</span><span className="beta">BETA</span></a><div className="header-actions"><button className="text-button theme-toggle" onClick={()=>setDark(v=>!v)} aria-label="Toggle color theme">{dark?"Light":"Dark"}</button><button className="motion-toggle" aria-pressed={motion} onClick={toggleMotion}><Activity size={14}/><span>Motion {motion?"on":"off"}</span><i/></button><button className="text-button" onClick={()=>setSources(true)}>The data <ExternalLink size={14}/></button></div></header>
@@ -111,6 +134,10 @@ export default function Home(){
   <h1>How well do you know <em>the world?</em></h1>
   <p className="start-sub">Flags, capitals, borders, cities and real statistics for {data?.countries.length??89} countries. Ten questions a run. The closer your answer, the more you score.</p>
   {error&&<p className="loading">The game data couldn’t load. <button className="text-button" onClick={()=>location.reload()}>Try again</button></p>}
+  {invite&&<section className="invite" aria-label="Challenge from a friend">{typeof invite==="string"?<><strong>This challenge can’t be played.</strong><p>{invite==="broken"?"The link is incomplete. Ask your friend to copy it again.":"It was made with an earlier set of questions, so the scores wouldn’t compare. Play a new run and send one back."}</p></>
+   :<><strong>A friend challenged you: beat {sum(invite.scores).toLocaleString("en-US")} pts.</strong><p>{invite.kind==="daily"?`The ten questions from the ${labelOf(invite.seed)} daily trail.`:`The same ten questions your friend had, on ${invite.difficulty}${invite.timed?" with the speed bonus":""}.`}{invite.kind==="daily"&&invite.seed===day.key&&!playedToday?" It counts as your daily trail too.":""}</p></>}
+   <div className="invite-actions">{typeof invite!=="string"&&<button type="button" className="primary" disabled={!data} onClick={()=>accept(invite)}>Accept challenge <ArrowRight size={17}/></button>}<button type="button" className="pill" onClick={closeInvite}>{typeof invite==="string"?"Close":"Not now"}</button></div></section>}
+  <DayStreak days={days} today={day.key}/>
   <div className="mode-cards">
    <button type="button" className="mode-card featured" disabled={!data} onClick={()=>start("daily")}><CalendarDays size={22} aria-hidden="true"/><strong>Daily trail</strong><span>{day.label}. The same ten questions for everyone.</span><em>{playedToday?`Played today · ${playedToday.points.toLocaleString("en-US")} pts. Replay for practice`:"Play today’s trail"} <ArrowRight size={15}/></em></button>
    <button type="button" className="mode-card" disabled={!data} onClick={()=>start("classic")}><Globe2 size={22} aria-hidden="true"/><strong>Classic</strong><span>Ten mixed questions at the difficulty you pick.</span><em>{records.classic[difficulty]?`Best ${records.classic[difficulty].toLocaleString("en-US")} pts`:"Play"} <ArrowRight size={15}/></em></button>
@@ -121,6 +148,7 @@ export default function Home(){
    <div className="pill-group" role="group" aria-label="Speed bonus"><span>Speed bonus</span><button type="button" className="pill" aria-pressed={timed} onClick={()=>{setTimed(v=>{write("atlas-timed",v?"off":"on");return !v})}}><Timer size={14} aria-hidden="true"/>{timed?"On":"Off"}</button></div>
   </div>
   <p className="start-note">Difficulty and the speed bonus apply to Classic and custom games. The daily trail is always medium and untimed, so scores compare.</p>
+  <details className="custom-game" onToggle={e=>setBoardOpen(e.currentTarget.open)}><summary>Today’s leaderboard</summary>{boardOpen&&<Leaderboard key={day.key} day={day.key} label={day.label} entry={boardEntry(playedToday)}/>}</details>
   <details className="custom-game"><summary>Custom game</summary>
    <div className="custom-grid">
     <label>Measure<select aria-label="Measure" value={filter} onChange={e=>{const value=e.target.value as Metric|"all";setFilter(value);if(style!=="mixed"&&value!=="all"&&!availableTypes(value).includes(style))setStyle("mixed")}}><option value="all">All measures</option>{data&&Array.from(new Set(Object.values(data.metrics).map(m=>m.group??"World"))).map(group=><optgroup key={group} label={group}>{Object.entries(data.metrics).filter(([,m])=>(m.group??"World")===group).map(([key,m])=><option key={key} value={key}>{m.label}{m.coverage!==data.countries.length?` · ${m.coverage} countries`:""}</option>)}</optgroup>)}</select></label>
@@ -140,6 +168,7 @@ export default function Home(){
     :<div className="hud-dots" role="img" aria-label={`Question ${number} of ${RUN_LENGTH}. ${correctCount} correct so far.`}>{Array.from({length:RUN_LENGTH},(_,i)=><span key={i} className={log[i]?markOf(log[i].result):i===number-1?"current":""}/>)}</div>}
    <div className={`hud-streak ${streak>1?"on":""}`} aria-label={`Streak ${streak}`}><Flame size={16} aria-hidden="true"/>{streak}</div>
    <div className="hud-points" aria-label={`${points} points`}><AnimatedNumber value={points} motion={motion}/><small>pts</small></div>
+   {rival&&<p className="hud-rival">Friend {rivalPoints.toLocaleString("en-US")} pts{log.length>0&&<> · <strong>{lead>0?`you lead by ${lead}`:lead<0?`you trail by ${-lead}`:"level"}</strong></>}</p>}
    {clock&&<div className={`hud-timer ${answered?"stopped":""}`} key={number} aria-hidden="true"><i/></div>}
   </div>
   <section className={`game-card ${answered?(last?.result.correct?"is-correct":"is-revealed"):""}`} aria-label="Question">
@@ -164,13 +193,16 @@ export default function Home(){
  </div>}
 
  {screen==="done"&&<section className="done" aria-label="Results">
-  <p className="start-kicker">{mode==="daily"?`Daily trail · ${day.label}`:modeLabels[mode]+(mode==="classic"?` · ${difficulty}`:"")}</p>
-  <h2>{mode==="survival"?`You lasted ${log.length} question${log.length===1?"":"s"}.`:correctCount>=9?"A worldly performance.":correctCount>=6?"Solid ground.":correctCount>=3?"Your world just got bigger.":"So much left to discover."}</h2>
+  <p className="start-kicker">{mode==="daily"?`Daily trail · ${labelOf(trailDay.current)}`:modeLabels[mode]+(mode==="classic"||mode==="challenge"?` · ${run.current?.difficulty}`:"")}</p>
+  <h2>{rival?lead>0?`You win by ${lead.toLocaleString("en-US")}.`:lead<0?`Your friend wins by ${(-lead).toLocaleString("en-US")}.`:"A dead heat.":mode==="survival"?`You lasted ${log.length} question${log.length===1?"":"s"}.`:correctCount>=9?"A worldly performance.":correctCount>=6?"Solid ground.":correctCount>=3?"Your world just got bigger.":"So much left to discover."}</h2>
   <div className="big-score"><AnimatedNumber value={points} motion={motion}/><span> pts</span></div>
   <p className="done-line">{correctCount} of {log.length} correct · best streak {bestStreak}{newBest?" · new personal best":mode==="classic"&&records.classic[difficulty]?` · best ${records.classic[difficulty].toLocaleString("en-US")}`:mode==="survival"&&records.survival?` · best ${records.survival.toLocaleString("en-US")}`:""}</p>
-  <div className="done-marks" role="img" aria-label="Result of each question">{log.map((e,i)=><span key={i} className={markOf(e.result)}/>)}</div>
+  {rival?<div className="duel">{([["You",points,log.map(e=>markOf(e.result))],["Friend",sum(rival.scores),rival.marks]] as [string,number,Mark[]][]).map(([who,total,marks])=><div key={who}><strong>{who}</strong><div className="done-marks" role="img" aria-label={`${who}: ${marks.filter(m=>m==="full").length} of ${marks.length} correct`}>{marks.map((m,i)=><span key={i} className={m}/>)}</div><b>{total.toLocaleString("en-US")}</b></div>)}</div>
+   :<div className="done-marks" role="img" aria-label="Result of each question">{log.map((e,i)=><span key={i} className={markOf(e.result)}/>)}</div>}
   {mode==="daily"&&playedToday&&playedToday.points!==points&&<p className="start-note">Your first run today counts: {playedToday.points.toLocaleString("en-US")} pts. This one was practice.</p>}
-  <div className="done-actions"><button type="button" className="primary" onClick={()=>start(mode==="daily"?"classic":mode)}><RotateCcw size={16}/>{mode==="daily"?"Play Classic":"Play again"}</button><button type="button" className="pill" onClick={share}><Share2 size={15}/>{copied?"Copied to clipboard":"Copy result"}</button><button type="button" className="pill" onClick={()=>setScreen("start")}><HomeIcon size={15}/>Menu</button></div>
+  {mode==="daily"&&<DayStreak days={days} today={day.key}/>}
+  <div className="done-actions"><button type="button" className="primary" onClick={()=>start(mode==="daily"||mode==="challenge"?"classic":mode)}><RotateCcw size={16}/>{mode==="daily"||mode==="challenge"?"Play Classic":"Play again"}</button>{run.current&&<button type="button" className="pill" onClick={()=>void share("challenge")}><Swords size={15}/>{copied==="challenge"?"Link copied":rival?"Challenge them back":"Challenge a friend"}</button>}<button type="button" className="pill" onClick={()=>void share("result")}><Share2 size={15}/>{copied==="result"?"Copied to clipboard":"Copy result"}</button><button type="button" className="pill" onClick={()=>setScreen("start")}><HomeIcon size={15}/>Menu</button></div>
+  {mode==="daily"&&<Leaderboard key={trailDay.current} day={trailDay.current} label={labelOf(trailDay.current)} entry={boardEntry(records.daily?.date===trailDay.current?records.daily:null)}/>}
   <h3>Question by question</h3>
   <ol className="review">{log.map((e,i)=>{const I=icons[e.kind];return <li key={i} className={markOf(e.result)}><span className="review-mark" aria-label={e.result.correct?"Correct":e.result.fraction>0?"Partly right":"Missed"}>{e.result.correct?<Check size={16}/>:e.result.fraction>0?<Minus size={16}/>:<X size={16}/>}</span><div><strong>{e.title}</strong><span><I size={13} aria-hidden="true"/>{e.summary}</span></div><b>+{e.award.total}</b></li>})}</ol>
  </section>}

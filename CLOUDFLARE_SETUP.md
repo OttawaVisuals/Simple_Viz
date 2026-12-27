@@ -1,15 +1,19 @@
 # Cloudflare Pages setup
 
-The site stays static. Cloudflare Pages Functions handles only `/api/feedback`, and D1
-stores private feedback.
+The site stays static. Cloudflare Pages Functions handles `/api/feedback` and
+`/api/atlas-scores`, and D1 stores private feedback and the Atlas Play leaderboard.
 
 ## 1. Create the database
 
 In the Cloudflare dashboard:
 
 1. Go to **Storage & databases → D1 SQL database**.
-2. Create a database named `madeclear-feedback`.
+2. Create a database named `madeclear-feedback`. (The live one is spelled `madeclare-feedback`;
+   the site finds it by its binding, so the spelling does not matter.)
 3. Open its **Console**, paste `migrations/0001_feedback.sql`, and run it.
+4. Do the same with `migrations/0002_atlas_scores.sql` for the Atlas Play leaderboard. It uses
+   the same database, binding and secret, so nothing else needs setting up. Until it has run,
+   the game works and the leaderboard says it is not available.
 
 ## 2. Bind D1 to the Pages project
 
@@ -80,3 +84,16 @@ If the page says **Feedback saved** but no email arrives, the D1 write worked: c
 `FEEDBACK_ALERT` binding, `FEEDBACK_ALERT_TO`, Email Service domain verification, and the
 Function logs. If the page reports **Could not save feedback**, verify the D1 migration and
 the production `FEEDBACK_DB` binding, then redeploy.
+
+## 7. Look after the leaderboard
+
+Names are picked from a word list, or are three initials checked against a block list in
+`functions/api/atlas-scores.js`. The list cannot catch everything, so glance at the board now
+and then. Scores are worked out in the
+browser: impossible scores are refused, but a determined person can still send a fake
+perfect one. To remove an entry, find it in the D1 Console and delete it by `id`:
+
+```sql
+SELECT id, day, name, points, marks, submitted_at FROM atlas_scores
+ORDER BY day DESC, points DESC LIMIT 20;
+```

@@ -2,8 +2,10 @@ export function QuizHelp(){
  return <details className="quiz-help"><summary>How to play</summary>
   <p>Choose an answer, then select <strong>Check answer</strong>. Each answer earns up to 100 points, multiplied by difficulty. Close answers earn part of the points, and a streak of correct answers adds a bonus. Enter checks the answer and moves to the next question.</p>
   <dl>
-   <div><dt>Daily trail</dt><dd>Ten questions that are the same for everyone on that date. Medium difficulty, no timer. Your first run of the day is the one that counts.</dd></div>
+   <div><dt>Daily trail</dt><dd>Ten questions that are the same for everyone on that date. Medium difficulty, no timer. Your first run of the day is the one that counts. Finishing it adds a day to your streak. One missed day is forgiven; two in a row start over. The streak is saved in this browser only.</dd></div>
    <div><dt>Classic</dt><dd>Ten mixed questions at the difficulty you choose. Turn on the speed bonus to earn extra for fast correct answers.</dd></div>
+   <div><dt>Challenge a friend</dt><dd>After a daily or Classic run, copy a link that gives a friend the same ten questions and your score to beat. The link holds the run itself; nothing is saved elsewhere.</dd></div>
+   <div><dt>Leaderboard</dt><dd>Post your first daily run of the day if you want to. A name is picked for you, or use three initials. Scores are worked out in each player’s browser, so treat the board as friendly competition.</dd></div>
    <div><dt>Survival</dt><dd>Keep going until you have missed three questions. Difficulty rises after questions 4 and 9.</dd></div>
    <div><dt>Flags, capitals, cities</dt><dd>Four options. Name the country for a flag, pick a country’s capital, or say which country a city is in.</dd></div>
    <div><dt>Head to head / Then vs now</dt><dd>Choose the country with the higher value, or the greater population growth for Then vs now.</dd></div>

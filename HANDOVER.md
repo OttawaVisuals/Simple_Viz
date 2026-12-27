@@ -7,6 +7,39 @@
 
 # Handover
 
+## Atlas Play challenge links and daily leaderboard — 2026-12-27
+
+- User asked for both after the day streak. Published from main the same day. `migrations/0002_atlas_scores.sql` was run on the live D1 database on 2026-12-27 with wrangler; that database is spelled `madeclare-feedback`. Table verified empty, existing feedback unchanged.
+- **Challenge links.** After a daily or Classic run, "Challenge a friend" copies a link (share sheet on phones) with the same ten questions and the score to beat. The friend sees a running comparison and a win/lose result, and can challenge back. The run lives in the link after `#`; nothing is stored. Classic runs are now seeded and planned up front to allow this. Today's daily link also counts as the friend's own daily trail.
+- **Leaderboard.** Daily trail only, first run of the day, posted only when the player presses the button. Top 10, own rank, shared ranks for ties. Same D1 database and secret as feedback. Names are picked from word lists ("Brisk Heron 42") by default; at the user's request players can use three initials (A–Z) instead. The server refuses about 100 rude or hateful combinations in English and French, which will not catch everything. At most 60 posts a day per connection; days older than 30 days are deleted when a score arrives.
+- **Known limit.** Scores are computed in the browser. Impossible scores are refused, but a perfect one can be faked. Regrading on the server would need the answers sent and the 1.5 MB dataset loaded in the function.
+- `about.html#atlas-leaderboard-privacy` states what is stored.
+- Validation: `check-challenge.mjs` and `check-leaderboard.mjs` added to `npm test`; all nine checks pass. Played end to end on `wrangler pages dev` with a throwaway local database: post, rank, daily and Classic challenges, damaged and outdated links, 375px and desktop. The phone share sheet was not tested on a real phone. TypeScript is still not installed, so no typecheck.
+
+## Atlas Play day streak — 2026-12-27
+
+- User asked for ideas to make Atlas Play more fun and picked a day streak for the daily trail, with one missed day forgiven.
+- `lib/streak.ts` holds the rule: a single missed day between played days keeps the streak, two missed days in a row end it. A forgiven day does not add to the count, so "Day 6" means six trails finished. Forgiveness is not limited to once per streak. The longest streak is kept.
+- `components/day-streak.tsx` shows the count, a seven-day strip (filled = played, dashed = forgiven, outlined = today still open) and the next step. It sits above the mode cards and on the daily results screen, and is hidden until a first daily trail is finished. The copied daily result adds "day N in a row" from day 2.
+- Days are stored in `atlas-days` in localStorage, in that browser only. An existing `atlas-daily` record seeds the list. A trail finished after midnight now counts for the day it was started, for both the streak and the daily record.
+- Validation: `scripts/check-streak.mjs` (added to `npm test`) and all existing checks pass; a full daily run, copied text, light/dark and 375px checked in the browser. Published 2026-12-27.
+- Other ideas offered, not built: passport of 89 countries, double or nothing, winning back a life in Survival.
+
+## Printable paper kits for every equation page — 2026-11-20
+
+- `printables/<page-slug>.pdf` — one A4-landscape kit per published equation page (23). Rebuild all with
+  `python scripts/build-printables.py` (or pass slugs to rebuild a few). Needs reportlab, and node for the egg kit.
+- The script reuses the helpers and the 7 older kits in `scripts/build-paper-interactives.py` and
+  `scripts/build-sine-wheel-printable.py`, so those must stay. `output/pdf/` holds the older copies and is now redundant.
+- Kit types: paper sliders with a cut-out cursor (braking, rocket, egg, Kepler, mass–energy), write-in worksheets with
+  upside-down answer keys (Earth–Moon, Reynolds, shelf, straw, light delay), plot/colour sheets (dew point, heat pump,
+  potato), cut-out cards (cosmic scale), and lab sheets (microwave chocolate, light clock, card-beam test).
+- Egg times are pulled from the page's own `EggThermal` model at build time, light-delay ranges from
+  `data/planet-light-delay/planet-light-delay-summary.json`, so they match the pages.
+- Each page links its kit with a `<p class="note printable">` just above the feedback section.
+- Found while building: `constant-acceleration.html`'s subtitle says one year at 1 g reaches 76% of c; the page's own
+  model gives 77.5% (tanh(gτ/c) with g = 9.80665). The printable says 77%. Page copy not changed.
+
 ## Atlas Play becomes a game — 2026-11-13
 
 - User asked for a review, then "fix all": question fairness, new question types, wider data and a layout that plays like a game. Source is `scripts/atlas-play/`; the page is rebuilt.

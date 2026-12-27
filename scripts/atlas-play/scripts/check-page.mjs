@@ -16,7 +16,7 @@ const SIZES=[[375,812,'a phone'],[1280,800,'a laptop']],only=process.env.PAGE_TE
 if(only===undefined){
  const codes=await Promise.all(SIZES.map((_,i)=>new Promise(done=>spawn(process.execPath,[fileURLToPath(import.meta.url),page],{stdio:'inherit',env:{...process.env,PAGE_TEST_SIZE:String(i)}}).once('exit',done))));
  if(codes.some(c=>c!==0))process.exit(1);
- console.log(`Download about ${Math.round(download/1000)} KB.`);console.log('PASS page: opens, plays all modes, first visit, second tries, hunt, passport, country pages, practice, progress link and quit on phone and laptop sizes in both themes, with no script errors or sideways scrolling.');process.exit(0)
+ console.log(`Download about ${Math.round(download/1000)} KB.`);console.log('PASS page: opens, plays all modes, first visit, second tries, hunt, passport, country pages, practice, review, progress link and quit on phone and laptop sizes in both themes, with no script errors or sideways scrolling.');process.exit(0)
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),profile=mkdtempSync(path.join(tmpdir(),'atlas-page-'));
 const child=spawn(browser,['--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check','--remote-debugging-port=0',`--user-data-dir=${profile}`,'about:blank'],{stdio:'ignore'});
@@ -75,6 +75,16 @@ try{
   await run(`localStorage.setItem('atlas-skills','{"flag":"111","capital":"0100"}')`);await open();
   const drill=await run(`one('.strengths summary').click();const text=one('.strengths').textContent;press('Practise Capitals');await until(()=>one('.question-head h2'),'practice question');await answerAll();const asked=document.querySelectorAll('.review li').length,kept=JSON.parse(localStorage.getItem('atlas-skills')).capital.length;press('Menu');await until(()=>one('.start'),'menu');return{text,asked,kept}`);
   assert.match(drill.text,/Hardest for you: Capitals/);assert.deepEqual([drill.asked,drill.kept],[10,14]);
+  // Missed questions wait for a day, then come back. Reviewing them changes no score, and quitting keeps what was answered.
+  const review=await run(`const list=()=>JSON.parse(localStorage.getItem('atlas-review')),scores=()=>JSON.stringify(Object.entries(localStorage).filter(([k])=>/best|daily|days|skills/.test(k)).sort());
+   const waiting=list(),text=one('.review-row').textContent,button=!!one('.review-row button');localStorage.setItem('atlas-review',JSON.stringify(waiting.slice(0,12).map((x,i)=>({...x,step:i?0:2,due:'2020-01-01'}))));return{count:waiting.length,text,button,scores:scores()}`);
+  assert.ok(review.count>=12,`Only ${review.count} missed questions`);assert.match(review.text,/Nothing to review today.*tomorrow/);assert.ok(!review.button);
+  await open();await fits(`the review row on ${name}`);
+  const reviewed=await run(`const list=()=>JSON.parse(localStorage.getItem('atlas-review')),scores=()=>JSON.stringify(Object.entries(localStorage).filter(([k])=>/best|daily|days|skills/.test(k)).sort());
+   const text=one('.review-row').textContent,cards=one('.passport-row').textContent;press('Start review');await until(()=>one('.question-head h2'),'review question');await answerAll();
+   const right=document.querySelectorAll('.review li.full').length,asked=document.querySelectorAll('.review li').length,first=one('.review li').classList.contains('full'),after=list(),again=one('.done-actions .primary').textContent;
+   press('Review 2 more');await until(()=>one('.question-head h2'),'second review');const hud=one('.hud-mode').textContent;one('.hud-quit').click();await until(()=>one('.start'),'menu');return{text,right,asked,first,after:after.length,due:after.filter(x=>x.due==='2020-01-01').length,again,hud,scores:scores()}`);
+  assert.match(reviewed.text,/12 to review today.*10 at a time/);assert.deepEqual([reviewed.asked,reviewed.due,reviewed.after],[10,2,reviewed.first?11:12]);assert.match(reviewed.hud,/Review/);assert.equal(reviewed.scores,review.scores,'A review changed a saved score');clean(`in the review on ${name}`);
   // Move the progress to an empty browser with a link, then open the same link again.
   const saved=await run(`press('Open passport');await until(()=>one('.passport-count'),'passport');press('Save or move');await until(()=>one('.save-dialog[open]'),'save dialog');if(one('.save-dialog').scrollWidth>innerWidth)throw new Error('Save dialog too wide');return{link:one('.save-link').value,stamps:one('.passport-count').textContent,kept:JSON.stringify(Object.entries(localStorage).filter(([k])=>/passport|days|best|daily/.test(k)).sort())}`);
   await run('localStorage.clear()');const hash=saved.link.slice(saved.link.indexOf('#'));

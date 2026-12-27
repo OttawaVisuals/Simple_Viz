@@ -130,6 +130,8 @@ Refresh from this directory: `python scripts/fetch-languages.py`, then `node scr
 
 **Country pages** (`lib/facts.ts`, `components/country-page.tsx`) open from stamped countries in the passport and use only the quiz data. "Stands out for" is limited to neutral measures. Capitals the quiz never asks about are written out in `lib/facts.ts`.
 
+**Review** (`lib/review.ts`, `components/review.tsx`). A question missed in any mode is added to `atlas-review` and comes back after 1, 3 and 7 days, counted from the day it was last answered. Three right answers in a row clear it; a miss starts it over. Second tries don't touch the schedule, and reviews don't touch best scores, streaks or strengths. Questions are saved as ids and rebuilt from the current data, so one whose country or city is gone is dropped. Answers are put in a new order each time. The list holds 60 questions and is not in the progress link. Checked by `scripts/check-review.mjs`.
+
 **Strengths and practice** (`lib/skills.ts`, `components/strengths.tsx`). `atlas-skills` keeps the last 20 right/wrong answers per question style; a style is rated from three answers. Second tries are left out, and so are progress links. `drillRounds` plans ten different questions in one style. Checked, with country pages, by `scripts/check-learning.mjs`.
 
 **First visit.** A browser with no saved play sees one Play button (Classic, easy). `atlas-met` is set after the first finished run or "See all game modes".

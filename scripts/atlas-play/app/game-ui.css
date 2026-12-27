@@ -53,6 +53,8 @@ main{max-width:1500px}
 /* ---- Passport ---- */
 .passport{max-width:900px;margin:0 auto;padding:18px 0 8px}
 .passport-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px 26px;padding:16px 0;border-top:1px solid var(--line)}
+.review-row p{margin:0}
+.review-row:has(+.mode-cards){border-top:0;padding-top:0}
 .passport-row>strong{font-family:Georgia,'Iowan Old Style',serif;font-weight:400;font-size:26px;line-height:1.1}
 .passport-row p{margin:0 0 7px;font-size:15px;line-height:1.45}
 .passport-bar{height:6px;background:var(--atlas-wash)}

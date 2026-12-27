@@ -16,6 +16,8 @@ export function ratings(s:Skills):Rating[]{
 }
 export const unrated=(s:Skills)=>kinds.filter(k=>(s[k]?.length??0)<ENOUGH).map(k=>modeNames[k]);
 const everything=(r:Round)=>[r.metric,r.language?.code,r.target?.id,r.city?.id,...r.countries.map(c=>c.id).sort(),...(r.cities??[]).map(c=>c.id).sort()].join();
+/** The same for any two questions that ask the same thing, whatever the order of the answers. */
+export const questionKey=(r:Round)=>r.type+','+everything(r);
 const subject=(r:Round)=>r.language?.code??r.target?.id??r.city?.id??everything(r);
 /** `count` questions in one style. Each is about something new where possible; hard language questions cover only five languages, so there a language can return with other countries. */
 export function drillRounds(data:Dataset,kind:Kind,difficulty:Difficulty,count=10,rng:Random=Math.random):Round[]{

@@ -7,6 +7,13 @@
 
 # Handover
 
+## Atlas Play review — 2026-12-27
+
+- Missed questions come back after 1, 3 and 7 days. Three right answers in a row clear one; a miss starts it over. Up to ten a run, longest waiting first.
+- The start screen shows "N to review today" above the game cards when something is due, and further down when nothing is.
+- Kept in this browser (`atlas-review`, up to 60 questions). Not part of the progress link, best scores, leaderboard or strengths. About page privacy text updated.
+- Validation: `check-review.mjs` saves and restores 975 questions in all 13 styles, and the page test plays a review and quits a second one.
+
 ## Atlas Play phone layout and outlines — 2026-12-27
 
 - On phones, the two top bars are hidden during a run and the action bar stays at the bottom of the screen. Checked at 375 × 700: all 13 question styles fit without scrolling to answer.

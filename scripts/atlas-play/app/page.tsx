@@ -1,6 +1,6 @@
 import {languageMetadata,languageEntries} from "../lib/languages";
 import {PageFeedback,type FeedbackHandle} from "../components/page-feedback";
-import {QuizHelp} from "../components/quiz-help";import {DayStreak} from "../components/day-streak";import {parseDays,addDay,dayStreak} from "../lib/streak";import {PassportRow,PassportView,NewStamps} from "../components/passport";import {stampsFor,parsePassport,addStamps,type Passport} from "../lib/passport";import {SaveProgress,ProgressInvite} from "../components/progress-link";import {isEmpty,mergeProgress,progressUrl,readProgress,type Progress} from "../lib/progress";import {LIVES,WIN_BACK,livesAfter,winBackCount} from "../lib/survival";import {Strengths} from "../components/strengths";import {addAnswer,drillRounds,parseSkills,type Skills} from "../lib/skills";import {QuitDialog} from "../components/quit-dialog";import {newBadges} from "../lib/badges";import {BadgeNews} from "../components/badges";import {YesterdayResult} from "../components/week-board";import {Leaderboard,savedPosts,type LeaderboardEntry} from "../components/leaderboard";import {RUN_LENGTH,challengeUrl,readChallenge,runPrint,seedText,newSeed,sum,markOf,type Challenge,type Mark,type Run} from "../lib/challenge";
+import {QuizHelp} from "../components/quiz-help";import {DayStreak} from "../components/day-streak";import {parseDays,addDay,dayStreak} from "../lib/streak";import {PassportRow,PassportView,NewStamps} from "../components/passport";import {stampsFor,parsePassport,addStamps,type Passport} from "../lib/passport";import {SaveProgress,ProgressInvite} from "../components/progress-link";import {isEmpty,mergeProgress,progressUrl,readProgress,type Progress} from "../lib/progress";import {LIVES,WIN_BACK,livesAfter,winBackCount} from "../lib/survival";import {Strengths} from "../components/strengths";import {addAnswer,drillRounds,parseSkills,type Skills} from "../lib/skills";import {addMiss,addReview,dueReviews,isWaiting,loadRound,parseReviews,reorder,type Review} from "../lib/review";import {ReviewRow} from "../components/review";import {QuitDialog} from "../components/quit-dialog";import {newBadges} from "../lib/badges";import {BadgeNews} from "../components/badges";import {YesterdayResult} from "../components/week-board";import {Leaderboard,savedPosts,type LeaderboardEntry} from "../components/leaderboard";import {RUN_LENGTH,challengeUrl,readChallenge,runPrint,seedText,newSeed,sum,markOf,type Challenge,type Mark,type Run} from "../lib/challenge";
 import {questionReport} from "../lib/feedback-context";
 import {CountryRanking} from "../components/city-ranking";
 import {questionTitle} from "../lib/presentation";
@@ -13,7 +13,7 @@ import {Globe2,ArrowRight,ArrowDown,X,Check,GripVertical,MoveVertical,Layers3,Ba
 import {closestIndex,generateRound,roundAbout,formatValue,scoreAnswer,awardPoints,canAnswer,roundSource,explanation,answerSummary,shuffle,availableTypes,trailTypes,modeNames,seededRandom,normalizeDataset,type Difficulty,type Kind,type ExtraAnswer,type Country,type Metric,type Round,type Dataset,type Result,type Award,type Random} from "../lib/game";
 const icons={compare:BarChart3,insert:MoveVertical,rank:Layers3,topfive:ListOrdered,gap:Ratio,exception:ScanSearch,pin:MapPin,estimate:SlidersHorizontal,history:TrendingUp,languages:Languages,flag:Flag,capital:Landmark,whereis:Building2};
 const labels:Record<Kind,string>={compare:"Head to head",insert:"Closest value",rank:"Podium",topfive:"City podium",gap:"Guess the gap",exception:"Odd one out",pin:"Pin the city",estimate:"Estimate",history:"Then vs now",languages:"Languages",flag:"Name the flag",capital:"Capital city",whereis:"City to country"};
-type Mode="daily"|"classic"|"survival"|"practice"|"challenge"|"hunt"|"retry"|"drill";
+type Mode="daily"|"classic"|"survival"|"practice"|"challenge"|"hunt"|"retry"|"drill"|"review";
 type Screen="start"|"play"|"done"|"passport";
 type LogEntry={round:Round;level:Difficulty;title:string;summary:string;kind:Kind;result:Result;award:Award};
 type DailyRecord={date:string;points:number;correct:number;marks:string;scores?:number[]};
@@ -21,7 +21,7 @@ const SITE="https://madeclear.ca/visualizations/atlas-play";
 /** Pins and sliders can be adjusted, so they wait for a button. Every other answer counts as soon as it is chosen. */
 const needsCheck=(r:Round)=>r.type==="pin"||r.type==="estimate";
 const helpFor=(r:Round)=>isExtra(r)?extraHelp(r):"";
-const modeLabels:Record<Mode,string>={daily:"Daily trail",classic:"Classic",survival:"Survival",practice:"Custom game",challenge:"Challenge",hunt:"Missing countries",retry:"Second try",drill:"Practice"};
+const modeLabels:Record<Mode,string>={daily:"Daily trail",classic:"Classic",survival:"Survival",practice:"Custom game",challenge:"Challenge",hunt:"Missing countries",retry:"Second try",drill:"Practice",review:"Review"};
 const read=(key:string)=>{try{return localStorage.getItem(key)}catch{return null}};
 const write=(key:string,value:string)=>{try{localStorage.setItem(key,value)}catch{}};
 function today(){const d=new Date(),pad=(n:number)=>String(n).padStart(2,"0");return{key:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,label:dateLabel(d)}}
@@ -44,8 +44,10 @@ export default function Home(){
  function closeMoved(){setMoved(null);if(location.hash.startsWith("#progress="))history.replaceState(null,"",location.pathname+location.search)}
  // Recent results per question style, and the style a practice run is on.
  const[skills,setSkills]=useState<Skills>(()=>parseSkills(read("atlas-skills"))),drillKind=useRef<Kind>("compare");
- // A second try at missed questions: the difficulty each one had, and the mode they came from.
- const retryLevels=useRef<Difficulty[]>([]),retryFrom=useRef<Mode>("classic");
+ // Missed questions waiting to come back.
+ const[reviews,setReviews]=useState<Review[]>([]);
+ // A second try or a review: the difficulty each question had. After a second try, also the mode it came from.
+ const pastLevels=useRef<Difficulty[]>([]),retryFrom=useRef<Mode>("classic");
  // Leaving a run that has answers in it asks first. The ref lets the address listener see the current state.
  const busy=useRef(false),[leaving,setLeaving]=useState<{go:()=>void}|null>(null);
  function leave(go:()=>void){if(busy.current)setLeaving({go});else go()}
@@ -69,6 +71,7 @@ export default function Home(){
  const[passport,setPassport]=useState<Passport>({}),[fresh,setFresh]=useState<string[]>([]),[justStamped,setJustStamped]=useState<string[]>([]),[backTo,setBackTo]=useState<Screen>("start");
  const quizIds=useMemo(()=>new Set(data?.countries.map(c=>c.id)),[data]);
  function openPassport(){setBackTo(screen);setScreen("passport")}
+ const due=dueReviews(reviews,day.key);
  busy.current=screen==="play"&&log.length>0;
  const played=records.daily?.scores?.length===RUN_LENGTH?{date:records.daily.date,scores:records.daily.scores,marks:records.daily.marks.split(",") as Mark[]}:null;
  const progress:Progress={stamps:passport,days,bests:{...records.classic,survival:records.survival},daily:played};
@@ -84,14 +87,14 @@ export default function Home(){
   history.replaceState(null,"",location.pathname+location.search);return true
  }
 
- useEffect(()=>{fetch(dataUrl).then(r=>{if(!r.ok)throw new Error();return r.json() as Promise<Dataset>}).then(d=>setData(normalizeDataset(d))).catch(()=>setError(true));
+ useEffect(()=>{fetch(dataUrl).then(r=>{if(!r.ok)throw new Error();return r.json() as Promise<Dataset>}).then(d=>{const all=normalizeDataset(d);setReviews(parseReviews(read("atlas-review"),all));setData(all)}).catch(()=>setError(true));
   let daily:DailyRecord|null=null;try{daily=JSON.parse(read("atlas-daily")||"null")}catch{}setDays(parseDays(read("atlas-days"),daily?.date));setPassport(parsePassport(read("atlas-passport")));
   setRecords({daily,classic:{easy:Number(read("atlas-best-classic-easy"))||0,medium:Number(read("atlas-best-classic-medium"))||0,hard:Number(read("atlas-best-classic-hard"))||0},survival:Number(read("atlas-best-survival"))||0})},[]);
  useEffect(()=>{if(!sources)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape")setSources(false)};document.addEventListener("keydown",close);return()=>document.removeEventListener("keydown",close)},[sources]);
 
  const playedToday=records.daily?.date===day.key?records.daily:null;
  /** Difficulty of question n. The daily trail is always medium; Survival climbs. */
- function levelFor(m:Mode,n:number):Difficulty{return m==="retry"?retryLevels.current[n-1]??"medium":m==="daily"?"medium":m==="survival"?(n<=4?"easy":n<=9?"medium":"hard"):run.current?.difficulty??difficulty}
+ function levelFor(m:Mode,n:number):Difficulty{return m==="retry"||m==="review"?pastLevels.current[n-1]??"medium":m==="daily"?"medium":m==="survival"?(n<=4?"easy":n<=9?"medium":"hard"):run.current?.difficulty??difficulty}
  function nextType(types:Kind[],previous:Kind|undefined,rng:Random):Kind{
   if(!queue.current.length)queue.current=shuffle(types,rng);
   if(queue.current[0]===previous&&queue.current.length>1)[queue.current[0],queue.current[1]]=[queue.current[1],queue.current[0]];
@@ -112,7 +115,7 @@ export default function Home(){
   if(run.current!.print!==c.print){setInvite("outdated");return}start(m,c)
  }
  function start(m:Mode,against:Challenge|null=null,level:Difficulty=difficulty){
-  if(!data)return;const missed=log.filter(e=>!e.result.correct);if(m==="retry"&&!missed.length)return;
+  if(!data)return;const missed=log.filter(e=>!e.result.correct);if((m==="retry"&&!missed.length)||(m==="review"&&!due.length))return;
   queue.current=[];plan.current=[];run.current=null;setRival(against);setMode(m);setNumber(1);setPoints(0);setStreak(0);setBestStreak(0);setLives(LIVES);setWonLife(false);setLog([]);setNewBest(false);setCopied(false);setFirstRun(false);setFresh([]);setJustStamped([]);setMoved(null);
   if(m==="daily")trailDay.current=day.key;
   const seeded:Run|null=against??(m==="daily"?{kind:"daily",seed:day.key,difficulty:"medium",timed:false}:m==="classic"?{kind:"classic",seed:newSeed(),difficulty:level,timed}:null);
@@ -123,11 +126,12 @@ export default function Home(){
    if(!plan.current.length)return;show(plan.current[0])
   }
   else if(m==="drill"){plan.current=drillRounds(data,drillKind.current,difficulty,RUN_LENGTH);show(plan.current[0])}
-  else if(m==="retry"){if(mode!=="retry")retryFrom.current=mode;plan.current=missed.map(e=>e.round);retryLevels.current=missed.map(e=>e.level);show(plan.current[0])}
+  else if(m==="retry"){if(mode!=="retry")retryFrom.current=mode;plan.current=missed.map(e=>e.round);pastLevels.current=missed.map(e=>e.level);show(plan.current[0])}
+  else if(m==="review"){const set=due.slice(0,RUN_LENGTH);plan.current=set.map(x=>reorder(loadRound(data,x.round)!));pastLevels.current=set.map(x=>x.level);show(plan.current[0])}
   else show(makeRound(m,1,undefined));
   setScreen("play")
  }
- const ready=round?canAnswer(round,selection,extraAnswer):false,level=levelFor(mode,number),clock=mode==="retry"||mode==="drill"?false:run.current?run.current.timed:timed;
+ const ready=round?canAnswer(round,selection,extraAnswer):false,level=levelFor(mode,number),clock=mode==="retry"||mode==="drill"||mode==="review"?false:run.current?run.current.timed:timed;
  function submit(){
   if(!round||answered||!ready)return;
   const result=scoreAnswer(round,selection,order,extraAnswer),award=awardPoints(result,level,streak,clock?(performance.now()-startedAt.current)/1000:undefined);
@@ -135,7 +139,9 @@ export default function Home(){
   if(mode==="survival"){const left=livesAfter(lives,result.correct,run);setWonLife(left>lives);setLives(left)}
   const stamps=result.correct?stampsFor(round,quizIds).filter(id=>!passport[id]):[];setJustStamped(stamps);
   if(stamps.length){const kept=addStamps(passport,stamps,day.key);write("atlas-passport",JSON.stringify(kept));setPassport(kept);setFresh(f=>[...f,...stamps])}
-  if(mode!=="retry"){const kept=addAnswer(skills,round.type,result.correct);write("atlas-skills",JSON.stringify(kept));setSkills(kept)}
+  const waiting=mode==="review"?addReview(reviews,round,result.correct,day.key):result.correct||mode==="retry"?reviews:addMiss(reviews,round,level,day.key);
+  if(waiting!==reviews){write("atlas-review",JSON.stringify(waiting));setReviews(waiting)}
+  if(mode!=="retry"&&mode!=="review"){const kept=addAnswer(skills,round.type,result.correct);write("atlas-skills",JSON.stringify(kept));setSkills(kept)}
   setLog(l=>[...l,{round,level,title:questionTitle(round),summary:answerSummary(round),kind:round.type,result,award}])
  }
  // Reveal as soon as the answer is complete: a tap, or the last item dropped. Pin and estimate keep the Check button because they can be adjusted.
@@ -165,8 +171,10 @@ export default function Home(){
  const Icon=round?icons[round.type]:Globe2,correctIndex=round?.target&&round.type==="insert"?closestIndex(round):0;
  /** What the main button on the results screen starts. */
  const source=mode==="retry"?retryFrom.current:mode;
- const again:Mode=firstRun&&source!=="daily"&&!playedToday?"daily":source==="daily"||source==="challenge"||(source==="hunt"&&!!data?.countries.every(c=>passport[c.id]))?"classic":source;
- const againLabel=again==="daily"?"Play today’s trail":again==="hunt"?"Find more":again===mode||again==="practice"||again==="drill"?"Play again":`Play ${modeLabels[again]}`,missedCount=log.filter(e=>!e.result.correct).length;
+ const again:Mode=source==="review"?(due.length?"review":playedToday?"classic":"daily"):firstRun&&source!=="daily"&&!playedToday?"daily":source==="daily"||source==="challenge"||(source==="hunt"&&!!data?.countries.every(c=>passport[c.id]))?"classic":source;
+ const againLabel=again==="review"?`Review ${Math.min(due.length,RUN_LENGTH)} more`:again==="daily"?"Play today’s trail":again==="hunt"?"Find more":again===mode||again==="practice"||again==="drill"?"Play again":`Play ${modeLabels[again]}`,missedCount=log.filter(e=>!e.result.correct).length;
+ /** Reviewed questions that have now been answered right three times. */
+ const clearedCount=mode==="review"?log.filter(e=>!isWaiting(reviews,e.round)).length:0;
  /** In Survival, correct answers so far towards winning back a life. */
  const winBack=mode==="survival"?winBackCount(lives,streak):null;
  const correctCount=log.filter(e=>e.result.correct).length;
@@ -184,6 +192,8 @@ export default function Home(){
   if(navigator.share&&window.matchMedia("(pointer:coarse)").matches){try{await navigator.share({text});return}catch(e){if((e as Error).name==="AbortError")return}}
   try{await navigator.clipboard.writeText(text)}catch{const box=document.createElement("textarea");box.value=text;document.body.appendChild(box);box.select();try{document.execCommand("copy")}catch{}box.remove()}setCopied(true)}
 
+ /** Above the games when something is due, so it is seen on a phone; otherwise further down. */
+ const reviewRow=<ReviewRow list={reviews} today={day.key} dateLabel={labelOf} length={RUN_LENGTH} onStart={()=>start("review")}/>;
  return <div className={`app screen-${screen}`} ref={root} data-motion={motion?"on":"off"}>
  <div className="site-bar"><a href="../index.html" className="site-mark" aria-label="Made clear — home" onClick={goToSite}><svg viewBox="0 0 58 28" aria-hidden="true"><text x="22" y="16">mc</text><path d="M1 22 C3 22 3 16 5 16 S7 26 9 26 S11 13 13 13 S15 23 17 23 S19 18 21 18 L57 18"/></svg><span aria-hidden="true">m<small>ade</small>c<small>lear</small></span></a></div>
  <header className="header"><a href="atlas-play.html" className="brand" aria-label="Atlas Play start page" title="Atlas Play start page" onClick={goToStart}><span className="brand-icon"><Globe2 size={25}/></span>atlas<span className="brand-light">play</span><span className="beta">BETA</span></a><div className="header-actions"><button className="text-button theme-toggle" onClick={()=>setDark(v=>!v)} aria-label="Toggle color theme">{dark?"Light":"Dark"}</button><button className="motion-toggle" aria-pressed={motion} onClick={toggleMotion}><Activity size={14}/><span>Motion {motion?"on":"off"}</span><i/></button><button className="text-button" onClick={()=>setSources(true)}>The data <ExternalLink size={14}/></button></div></header>
@@ -204,6 +214,7 @@ export default function Home(){
   {!newcomer&&<>
   <DayStreak days={days} today={day.key}/>
   <YesterdayResult today={day.key} posts={savedPosts()}/>
+  {due.length>0&&reviewRow}
   <div className="mode-cards">
    <button type="button" className="mode-card featured" disabled={!data} onClick={()=>start("daily")}><CalendarDays size={22} aria-hidden="true"/><strong>Daily trail</strong><span>{day.label}. The same ten questions for everyone.</span><em>{playedToday?`Played today · ${playedToday.points.toLocaleString("en-US")} pts. Replay for practice`:"Play today’s trail"} <ArrowRight size={15}/></em></button>
    <button type="button" className="mode-card" disabled={!data} onClick={()=>start("classic")}><Globe2 size={22} aria-hidden="true"/><strong>Classic</strong><span>Ten mixed questions at the difficulty you pick.</span><em>{records.classic[difficulty]?`Best ${records.classic[difficulty].toLocaleString("en-US")} pts`:"Play"} <ArrowRight size={15}/></em></button>
@@ -214,6 +225,7 @@ export default function Home(){
    </div>
    <button type="button" className="mode-card" disabled={!data} onClick={()=>start("survival")}><Heart size={22} aria-hidden="true"/><strong>Survival</strong><span>Three lives, and harder questions as you go. Five right in a row wins a life back.</span><em>{records.survival?`Best ${records.survival.toLocaleString("en-US")} pts`:"Play"} <ArrowRight size={15}/></em></button>
   </div>
+  {!due.length&&reviewRow}
   {data&&<PassportRow countries={data.countries} passport={passport} onOpen={openPassport}/>}
   <details className="custom-game" onToggle={e=>setBoardOpen(e.currentTarget.open)}><summary>Today’s leaderboard</summary>{boardOpen&&<Leaderboard key={day.key} day={day.key} label={day.label} entry={boardEntry(playedToday)}/>}</details>
   <Strengths skills={skills} onPractise={kind=>{drillKind.current=kind;start("drill")}}/>
@@ -267,13 +279,15 @@ export default function Home(){
 
  {screen==="done"&&<section className="done" aria-label="Results">
   <p className="start-kicker">{mode==="daily"?`Daily trail · ${labelOf(trailDay.current)}`:modeLabels[mode]+(mode==="classic"||mode==="challenge"?` · ${run.current?.difficulty}`:mode==="hunt"?` · ${difficulty}`:"")}</p>
-  <h2>{rival?lead>0?`You win by ${lead.toLocaleString("en-US")}.`:lead<0?`Your friend wins by ${(-lead).toLocaleString("en-US")}.`:"A dead heat.":mode==="retry"?missedCount?`${correctCount} of ${log.length} this time.`:"You got them all this time.":mode==="drill"?`${correctCount} of ${log.length} on ${modeNames[drillKind.current]}.`:mode==="hunt"?`You found ${fresh.length} of ${log.length}.`:mode==="survival"?`You lasted ${log.length} question${log.length===1?"":"s"}.`:correctCount>=9?"A worldly performance.":correctCount>=6?"Solid ground.":correctCount>=3?"Your world just got bigger.":"So much left to discover."}</h2>
+  <h2>{rival?lead>0?`You win by ${lead.toLocaleString("en-US")}.`:lead<0?`Your friend wins by ${(-lead).toLocaleString("en-US")}.`:"A dead heat.":mode==="retry"?missedCount?`${correctCount} of ${log.length} this time.`:"You got them all this time.":mode==="review"?missedCount?`You remembered ${correctCount} of ${log.length}.`:"You remembered them all.":mode==="drill"?`${correctCount} of ${log.length} on ${modeNames[drillKind.current]}.`:mode==="hunt"?`You found ${fresh.length} of ${log.length}.`:mode==="survival"?`You lasted ${log.length} question${log.length===1?"":"s"}.`:correctCount>=9?"A worldly performance.":correctCount>=6?"Solid ground.":correctCount>=3?"Your world just got bigger.":"So much left to discover."}</h2>
   <div className="big-score"><AnimatedNumber value={points} motion={motion}/><span> pts</span></div>
   <p className="done-line">{correctCount} of {log.length} correct · best streak {bestStreak}{newBest?" · new personal best":mode==="classic"&&records.classic[difficulty]?` · best ${records.classic[difficulty].toLocaleString("en-US")}`:mode==="survival"&&records.survival?` · best ${records.survival.toLocaleString("en-US")}`:""}</p>
   {rival?<div className="duel">{([["You",points,log.map(e=>markOf(e.result))],["Friend",sum(rival.scores),rival.marks]] as [string,number,Mark[]][]).map(([who,total,marks])=><div key={who}><strong>{who}</strong><div className="done-marks" role="img" aria-label={`${who}: ${marks.filter(m=>m==="full").length} of ${marks.length} correct`}>{marks.map((m,i)=><span key={i} className={m}/>)}</div><b>{total.toLocaleString("en-US")}</b></div>)}</div>
    :<div className="done-marks" role="img" aria-label="Result of each question">{log.map((e,i)=><span key={i} className={markOf(e.result)}/>)}</div>}
   {mode==="daily"&&playedToday&&playedToday.points!==points&&<p className="start-note">Your first run today counts: {playedToday.points.toLocaleString("en-US")} pts. This one was practice.</p>}
   {mode==="retry"&&<p className="start-note">A second try stamps your passport, but doesn’t count towards best scores or the leaderboard.</p>}
+  {mode==="review"?<p className="start-note">{[clearedCount&&`${clearedCount} cleared`,correctCount>clearedCount&&`${correctCount-clearedCount} back in a few days`,missedCount&&`${missedCount} back tomorrow`].filter(Boolean).join(" · ")}<br/>Reviews don’t count towards best scores or the leaderboard.</p>
+   :mode!=="retry"&&missedCount>0&&<p className="start-note">{missedCount===1?"The one you missed comes":`The ${missedCount} you missed come`} back in Review tomorrow.</p>}
   {mode==="daily"&&<DayStreak days={days} today={day.key}/>}
   {firstRun&&again==="daily"&&<p className="start-note">Next up: today’s trail, the same ten questions for everyone. Play it each day to build a streak.</p>}
   <div className="done-actions"><button type="button" className="primary" onClick={()=>start(again)}><RotateCcw size={16}/>{againLabel}</button>{missedCount>0&&<button type="button" className="pill" onClick={()=>start("retry")}><RotateCcw size={15}/>{missedCount===1?"Try the one you missed":`Try the ${missedCount} you missed`}</button>}<button type="button" className="pill" onClick={()=>void share()}>{canReplay?<Swords size={15}/>:<Share2 size={15}/>}<span role="status">{copied?"Copied to clipboard":rival?"Challenge them back":canReplay?"Challenge a friend":"Share result"}</span></button><button type="button" className="pill" onClick={()=>setScreen("start")}><HomeIcon size={15}/>Menu</button></div>
@@ -286,7 +300,7 @@ export default function Home(){
  <PageFeedback ref={feedback}/>
  <footer><span><Globe2 size={14}/> Made for the curious.</span><nav aria-label="Page links"><a href="../about.html">About</a><a href="mailto:hello@madeclear.ca">Contact</a><a href="#page-feedback">Feedback</a><a href="../about.html#feedback-privacy">Privacy</a></nav><span>Real places. Real data.</span></footer></main>
  {saving&&<SaveProgress progress={progress} url={progressUrl(SITE,progress)} onClose={()=>setSaving(false)}/>}
- {leaving&&<QuitDialog answered={log.length} total={mode==="survival"?null:length} onStay={()=>setLeaving(null)} onQuit={()=>{const{go}=leaving;setLeaving(null);go()}}/>}
+ {leaving&&<QuitDialog review={mode==="review"} answered={log.length} total={mode==="survival"?null:length} onStay={()=>setLeaving(null)} onQuit={()=>{const{go}=leaving;setLeaving(null);go()}}/>}
  {sources&&<div className="modal-backdrop" onClick={()=>setSources(false)}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="source-title" onClick={e=>e.stopPropagation()}><button autoFocus className="close" aria-label="Close sources" onClick={()=>setSources(false)}><X size={22}/></button><div className="eyebrow">BEHIND THE ATLAS</div><h2 id="source-title">Good questions need good data.</h2><p>Fixed snapshots; numerical questions use matched years, cohorts or periods. Language estimates use CLDR’s mixed underlying dates, labelled in the question. Missing values are excluded.</p><div className="difficulty-method"><h3>How scoring works</h3><p>Each answer earns 100 points × difficulty (easy ×1, medium ×1.5, hard ×2) × how close it was. Pins and estimates score more the closer they are, and still earn something up to three times the accepted range. Podiums earn credit for each pair in the right order; an insertion one place off earns 40%. Each correct answer in a row adds 10 points, up to 50. With the speed bonus on, a correct answer adds up to 50 more: full within 5 seconds, none after 25. The daily trail is always medium and untimed.</p><h3>How difficulty works</h3><p>Relative gap = |A − B| ÷ max(|A|, |B|). Wider gaps tend to be easier.</p><p>For population, area and other wide-range measures, two-country comparisons use hard at 25% gap or less, medium between 25% and 65%, and easy at 65% or more. For bounded measures and multi-item questions, we use the widest, middle and closest thirds of eligible sampled questions for that measure and style. Rankings use the closest adjacent pair; insertion uses the closest target–anchor pair. Historical growth rounds score the gap between population indices (2000 = 100), while answers compare percentage growth. Thresholds are reproducible for the same data, rather than calibrated from player results.</p><p>City questions use familiarity as well: easy keeps each country’s largest city plus capitals and megacities among its top three; medium uses the four largest per country; hard the ten largest. City rankings exclude gaps below 3% to avoid near ties in modelled populations. Estimates adjust their stated tolerance. Pins accept 700 / 350 / 150 km for easy / medium / hard. In border questions the exception is a nearby country that does not touch the target; harder questions use closer ones. Flag, capital and city-to-country questions draw wrong options from other regions on easy and from the same region on hard.</p><p>Language questions compare estimated functional users, including first and second languages, from CLDR 49. Underlying dates vary. The leader needs at least one million users. Winner–runner-up gaps below 15% are excluded; hard is 15–25%, medium above 25% and below 65%, easy at least 65%. These are gameplay guards, not confidence intervals.</p><p>Uncertain happiness comparisons, overlapping approximate doctorate intervals, and values tied after rounding are excluded. Height comparisons require a 2 cm gap; the exported data has no confidence intervals, so that rule does not establish statistical significance.</p><p>When no measure is chosen, familiar measures such as population, land area, life expectancy and GDP per person come up more often than specialised ones.</p></div>{data&&<div className="source-item"><a href={data.citySource.url} target="_blank" rel="noreferrer">{data.citySource.label} <ExternalLink size={13}/></a><small>{data.citySource.source} · {data.citySource.year}</small><p>{data.citySource.definition}</p><p>6,172 urban areas across 180 countries/areas; 511 above one million. Licensed CC BY 3.0 IGO. Each ranking uses three different UN country/area entries. City and country names are shown in their common English form; the UN spellings are in the data download. Capitals follow the UN file; countries with split or contested capitals are not asked.</p></div>}{data&&data.sources.map(m=><div className="source-item" key={m.label}><a href={m.url} target="_blank" rel="noreferrer">{m.label} <ExternalLink size={13}/></a><small>{m.source} · {m.year}</small><p>{m.definition}</p></div>)}{data&&Object.entries(data.metrics).map(([k,m])=><div className="source-item" key={k}><a href={m.url} target="_blank" rel="noreferrer">{m.label} <ExternalLink size={13}/></a><small>{m.source} · {m.year} · {m.coverage} countries</small><p>{m.definition}</p></div>)}<div className="source-item"><a href={languageMetadata.url} target="_blank" rel="noreferrer">Language-use estimates · Unicode CLDR 49 <ExternalLink size={13}/></a><small>{languageEntries.length} languages · mixed source years</small><p>{languageMetadata.definition}</p><details><summary>Unicode data licence</summary><pre className="language-license">{languageMetadata.licenseText}</pre></details></div><div className="source-item"><a href="https://github.com/lipis/flag-icons" target="_blank" rel="noreferrer">National flags · flag-icons <ExternalLink size={13}/></a><p>Open flag drawings under the MIT licence, matched by ISO 3166 code.</p></div><div className="source-item"><a href="https://www.naturalearthdata.com/about/terms-of-use/" target="_blank" rel="noreferrer">Country outlines · Natural Earth <ExternalLink size={13}/></a><p>Public-domain, simplified 1:110m shapes. Main landmass shown, independently fitted to each frame; outlines do not show relative sizes or all territories. Crimea is not highlighted as part of either Russia or Ukraine.</p></div><p className="method-note">{data?.countries.length??89} countries for numerical comparisons, plus a worldwide UN city pool. Height uses the 1996 birth cohort, estimated at age 18 in 2014; it is not a current whole-population average. Time-use topics are excluded because the accessible table mixes national survey years. Snapshots refresh manually.</p><p className="data-downloads"><a href={dataUrl} download="atlas-play-data.json">Download data &amp; derived border lists</a> · <a href={visualDataUrl} download="atlas-play-visual-context.json">Visual context data &amp; sources</a> · <a href={referenceDataUrl} download="atlas-play-reference-scales.json">Reference scale data</a> · <a href={languageDataUrl} download="atlas-play-language-estimates.json">Language estimates &amp; licence</a> · <a href={borderLicenseUrl} download="border-license.txt">Border-data license</a></p></section></div>}
  </div>
 }

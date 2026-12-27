@@ -7,6 +7,11 @@
 
 # Handover
 
+## Atlas Play link picture in Messenger — 2026-12-27
+
+- Messenger showed a challenge link with only "madeclear.ca", no title or picture. Likely cause: `og:url` and `canonical` used the `.html` address, which Cloudflare Pages redirects to the one without it, so Facebook's reader can loop. Both tags and the shared links now use `/visualizations/atlas-play`; `check-challenge.mjs` guards this. Older `.html` challenge links still open.
+- Not confirmed until a new link is sent in Messenger. `visualizations/egg-boiling-time.html` has the same mismatch and was left alone because it has other unfinished edits.
+
 ## Atlas Play missing-country runs and page test — 2026-12-27
 
 - "Hunt for missing countries" on the passport screen starts a run of up to ten questions, each about a different unstamped country (`roundAbout` in `lib/game.ts`: flag, capital, city or estimate, so the right answer stamps exactly that country). It uses the chosen difficulty, has no best score, and shortens when fewer than ten are left. Daily trail and challenge questions are unchanged (compared over 360 seeded runs).

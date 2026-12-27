@@ -17,7 +17,7 @@ type Mode="daily"|"classic"|"survival"|"practice"|"challenge"|"hunt";
 type Screen="start"|"play"|"done"|"passport";
 type LogEntry={title:string;summary:string;kind:Kind;result:Result;award:Award};
 type DailyRecord={date:string;points:number;correct:number;marks:string;scores?:number[]};
-const LIVES=3,SITE="https://madeclear.ca/visualizations/atlas-play.html";
+const LIVES=3,SITE="https://madeclear.ca/visualizations/atlas-play";
 const modeLabels:Record<Mode,string>={daily:"Daily trail",classic:"Classic",survival:"Survival",practice:"Custom game",challenge:"Challenge",hunt:"Missing countries"};
 const read=(key:string)=>{try{return localStorage.getItem(key)}catch{return null}};
 const write=(key:string,value:string)=>{try{localStorage.setItem(key,value)}catch{}};

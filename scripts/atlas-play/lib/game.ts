@@ -3,7 +3,7 @@ export type Metric='population'|'area'|'life'|'happiness'|'density'|'forest'|'re
 export type Kind='compare'|'insert'|'rank'|'topfive'|'gap'|'exception'|'pin'|'estimate'|'history'|'languages'|'flag'|'capital'|'whereis';
 export type Difficulty='easy'|'medium'|'hard';
 export type Random=()=>number;
-export type Options={difficulty?:Difficulty;cityMinimum?:number;rng?:Random;mixed?:boolean};
+export type Options={difficulty?:Difficulty;cityMinimum?:number;rng?:Random;mixed?:boolean;about?:string};
 export type Country={id:string;name:string;shape:string;population:number;area:number;life:number;happiness:number|null;happyLow:number|null;happyHigh:number|null;doctorateLow?:number|null;doctorateHigh?:number|null;location:[number,number];worldPath:string;projection:{cos:number;scale:number;left:number;top:number};borders:string[];region:string;history:[number,number][]}&Partial<Record<Exclude<Metric,'population'|'area'|'life'|'happiness'>,number|null>>;
 export type City={id:string;name:string;country:string;countryName?:string;population:number;lon:number;lat:number;point?:[number,number];capital?:boolean;year?:number;unName?:string;rank?:number};
 export type Source={label:string;unit?:string;source:string;year:string;url:string;definition:string;group?:string;coverage?:number;precision?:number};
@@ -133,12 +133,12 @@ function others(data:Dataset,target:Country,difficulty:Difficulty,rng:Random,cou
  const rest=data.countries.filter(c=>c.id!==target.id),same=rest.filter(c=>c.region===target.region),other=rest.filter(c=>c.region!==target.region);
  const pool=difficulty==='hard'&&same.length>=count?same:difficulty==='easy'&&other.length>=count?other:rest;return shuffle(pool,rng).slice(0,count)
 }
-function flagRound(data:Dataset,difficulty:Difficulty,rng:Random):Round{
- const target=shuffle(data.countries,rng)[0],choices=shuffle([target,...others(data,target,difficulty,rng)],rng).map(c=>({id:c.id,label:c.name}));
+function flagRound(data:Dataset,difficulty:Difficulty,rng:Random,about?:string):Round{
+ const target=shuffle(data.countries.filter(c=>!about||c.id===about),rng)[0],choices=shuffle([target,...others(data,target,difficulty,rng)],rng).map(c=>({id:c.id,label:c.name}));
  return{type:'flag',metric:'population',countries:[],target,choices,answer:choices.findIndex(c=>c.id===target.id),difficulty}
 }
-function capitalRound(data:Dataset,difficulty:Difficulty,rng:Random):Round{
- const eligible=data.countries.filter(c=>capitalOf(data,c.id)),target=shuffle(eligible,rng)[0],capital=capitalOf(data,target.id)!;
+function capitalRound(data:Dataset,difficulty:Difficulty,rng:Random,about?:string):Round{
+ const eligible=data.countries.filter(c=>(!about||c.id===about)&&capitalOf(data,c.id)),target=shuffle(eligible,rng)[0],capital=capitalOf(data,target.id)!;
  // Harder versions offer the country's own large cities (Istanbul, not Ankara), the classic trap.
  const siblings=data.globalCities.filter(c=>c.country===target.id&&c.id!==capital.id&&!c.capital&&c.rank!<=4),want=difficulty==='hard'?3:difficulty==='medium'?1:0;
  const wrong:City[]=shuffle(siblings,rng).slice(0,want);
@@ -146,11 +146,13 @@ function capitalRound(data:Dataset,difficulty:Difficulty,rng:Random):Round{
  const choices=shuffle([capital,...wrong],rng).map(c=>({id:c.id,label:c.name}));
  return{type:'capital',metric:'population',countries:[],target,city:capital,choices,answer:choices.findIndex(c=>c.id===capital.id),difficulty}
 }
-function whereRound(data:Dataset,difficulty:Difficulty,minimum:number,rng:Random):Round{
+function wherePool(data:Dataset,difficulty:Difficulty,minimum:number,about?:string):City[]{
  const byId=new Map(data.countries.map(c=>[c.id,c])),fold=(s:string)=>s.toLowerCase();
  // Skip giveaways such as Mexico City or Guatemala City. Above easy, a country's largest city is skipped when it is also the capital.
- const pool=cityPool(data,difficulty,minimum).filter(c=>byId.has(c.country)&&!fold(c.name).includes(fold(byId.get(c.country)!.name))&&!(difficulty!=='easy'&&c.capital&&c.rank===1));
- const city=shuffle(pool,rng)[0],target=byId.get(city.country)!,choices=shuffle([target,...others(data,target,difficulty==='easy'?'medium':'hard',rng)],rng).map(c=>({id:c.id,label:c.name,code:c.id}));
+ return cityPool(data,difficulty,minimum).filter(c=>(!about||c.country===about)&&byId.has(c.country)&&!fold(c.name).includes(fold(byId.get(c.country)!.name))&&!(difficulty!=='easy'&&c.capital&&c.rank===1))
+}
+function whereRound(data:Dataset,difficulty:Difficulty,minimum:number,rng:Random,about?:string):Round{
+ const city=shuffle(wherePool(data,difficulty,minimum,about),rng)[0],target=data.countries.find(c=>c.id===city.country)!,choices=shuffle([target,...others(data,target,difficulty==='easy'?'medium':'hard',rng)],rng).map(c=>({id:c.id,label:c.name,code:c.id}));
  return{type:'whereis',metric:'population',countries:[],target,city,choices,answer:choices.findIndex(c=>c.id===target.id),difficulty,cityMinimum:minimum}
 }
 
@@ -161,13 +163,13 @@ export function generateRound(data:Dataset,filter:Metric|'all',previous?:Kind,fe
  let metric:Metric=filter==='all'?pickMetric(validMetrics,rng):filter;
  if(type==='languages')return generateLanguageRound(data,difficulty,rng);
  if(featured)return{type:'insert',metric:'area',countries:['FRA','PRT','BEL','SVN'].map(id=>data.countries.find(c=>c.id===id)!).sort((a,b)=>b.area-a.area),target:data.countries.find(c=>c.id==='LTU')!,difficulty};
- if(type==='flag')return flagRound(data,difficulty,rng);
- if(type==='capital')return capitalRound(data,difficulty,rng);
- if(type==='whereis')return whereRound(data,difficulty,cityMinimum,rng);
+ if(type==='flag')return flagRound(data,difficulty,rng,options.about);
+ if(type==='capital')return capitalRound(data,difficulty,rng,options.about);
+ if(type==='whereis')return whereRound(data,difficulty,cityMinimum,rng,options.about);
  if(type==='pin')return{type,metric:'population',countries:[],city:shuffle(cityPool(data,difficulty,cityMinimum),rng)[0],difficulty,mapWorld:true,tolerance:difficulty==='easy'?700:difficulty==='medium'?350:150,cityMinimum};
  if(type==='exception')return borderRound(data,difficulty,rng);
  if(type==='estimate'){
-  metric=filter!=='all'&&estimateMetrics.includes(filter)?filter:pickMetric(estimateMetrics,rng);const pool=data.countries.filter(c=>c[metric]!=null),country=shuffle(pool,rng)[0];
+  metric=filter!=='all'&&estimateMetrics.includes(filter)?filter:pickMetric(estimateMetrics,rng);const subject=data.countries.find(c=>c.id===options.about);if(subject&&subject[metric]==null)metric='life';const pool=data.countries.filter(c=>c[metric]!=null),country=subject??shuffle(pool,rng)[0];
   const configs:Partial<Record<Metric,[number,number,number,number,number,number]>>={life:[40,90,.5,4,2,1],happiness:[0,10,.1,.6,.3,.2],forest:[0,100,1,15,8,3],renewable:[0,100,1,15,8,3],internet:[0,100,1,10,6,3],hdi:[0,1,.01,.1,.05,.02],heightMale:[140,200,.5,4,2,1],heightFemale:[130,190,.5,4,2,1],doctorates:[0,Math.ceil(Math.max(...pool.map(c=>Number(c.doctorates))))+1,.1,.6,.3,.1],calories:[1000,4500,50,500,250,100],alcohol:[0,20,.2,3,1.5,.5]};
   const[min,max,step,easy,medium,hard]=configs[metric]!;return{type,metric,countries:[country],difficulty,tolerance:difficulty==='easy'?easy:difficulty==='medium'?medium:hard,estimateRange:{min,max,step}}
  }
@@ -181,6 +183,13 @@ export function generateRound(data:Dataset,filter:Metric|'all',previous?:Kind,fe
  if(type==='rank'&&r.countries.every((c,i)=>i===0||Number(r.countries[i-1][metric])>Number(c[metric])))r.countries.reverse();
  if(type==='gap'){const correct=r.options![r.answer!];r.options=shuffle(r.options!,rng);r.answer=r.options.indexOf(correct)}
  return r
+}
+/** A question whose right answer stamps one chosen country: its flag, its capital, one of its cities, or an estimate about it.
+ * Not every country has every style, for example those with a contested capital. Avoids repeating the previous style when it can. */
+export function roundAbout(data:Dataset,about:string,previous:Kind|undefined,options:Options={}):Round{
+ normalizeDataset(data);const rng=options.rng??Math.random,difficulty=options.difficulty??'medium';
+ const kinds=(['flag','capital','whereis','estimate'] as Kind[]).filter(k=>k==='capital'?!!capitalOf(data,about):k==='whereis'?wherePool(data,difficulty,options.cityMinimum??1e6,about).length>0:true);
+ const fresh=kinds.filter(k=>k!==previous);return generateRound(data,'all',previous,false,shuffle(fresh,rng)[0],{...options,difficulty,rng,about})
 }
 export function isCorrect(r:Round,selection:number|null,order:Country[]){if(r.type==='compare')return selection!==null&&Number(r.countries[selection]?.[r.metric])===Math.max(...r.countries.map(c=>Number(c[r.metric])));if(r.type==='insert')return selection===closestIndex(r);const sorted=[...r.countries].sort((a,b)=>Number(b[r.metric])-Number(a[r.metric]));return order.length===sorted.length&&order.every((c,i)=>c.id===sorted[i].id)}
 export function distanceKm(lon1:number,lat1:number,lon2:number,lat2:number){const rad=Math.PI/180,a=Math.sin((lat2-lat1)*rad/2)**2+Math.cos(lat1*rad)*Math.cos(lat2*rad)*Math.sin((lon2-lon1)*rad/2)**2;return 6371*2*Math.asin(Math.sqrt(Math.min(1,a)))}

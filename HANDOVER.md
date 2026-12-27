@@ -7,6 +7,12 @@
 
 # Handover
 
+## Atlas Play missing-country runs and page test — 2026-12-27
+
+- "Hunt for missing countries" on the passport screen starts a run of up to ten questions, each about a different unstamped country (`roundAbout` in `lib/game.ts`: flag, capital, city or estimate, so the right answer stamps exactly that country). It uses the chosen difficulty, has no best score, and shortens when fewer than ten are left. Daily trail and challenge questions are unchanged (compared over 360 seeded runs).
+- `npm run build` now ends with `scripts/check-page.mjs`, which opens the built page in hidden Edge or Chrome and plays every mode, the hunt, the passport and the quit check at phone and laptop sizes. It fails on a blank page, a script error, an unfinishable run or sideways scrolling. Added because a blank page once passed every other check.
+- The homepage blurb now opens with "How well do you know the world?" and mentions the daily questions and the 89 countries (wording chosen by the user).
+
 ## Atlas Play passport — 2026-12-27
 
 - A correct answer in any mode stamps the country it was about; the goal is all 89. Rules per question style are in `lib/passport.ts` (`stampsFor`): the named or winning country, every country in a country podium or ratio question, and the countries of cities when they are among the 89. The closest-value question stamps the hidden country and odd-one-out the named country.

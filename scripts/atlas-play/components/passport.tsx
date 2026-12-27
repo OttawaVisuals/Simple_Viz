@@ -24,7 +24,7 @@ export function NewStamps({countries,ids,count,onOpen}:{countries:Country[];ids:
  </section>
 }
 
-export function PassportView({countries,passport,onBack}:{countries:Country[];passport:Passport;onBack:()=>void}){
+export function PassportView({countries,passport,onBack,onHunt}:{countries:Country[];passport:Passport;onBack:()=>void;onHunt:()=>void}){
  const[region,setRegion]=useState("World"),[missing,setMissing]=useState(false),[picked,setPicked]=useState<Country|null>(null);
  const sorted=useMemo(()=>[...countries].sort((a,b)=>a.name.localeCompare(b.name)),[countries]);
  const total=countries.length,count=countries.filter(c=>passport[c.id]).length,view=mapWindows[region],unit=view[2]/720;
@@ -37,6 +37,7 @@ export function PassportView({countries,passport,onBack}:{countries:Country[];pa
   <button type="button" className="text-button passport-back" onClick={onBack}><ArrowLeft size={16}/> Back</button>
   <h1>Your passport</h1>
   <p className="passport-count"><strong>{count}</strong> of {total} countries stamped{count===total?". You have collected the whole world.":""}</p>
+  {count<total&&<div className="passport-hunt"><button type="button" className="primary" onClick={onHunt}>Hunt for missing countries <ArrowRight size={17}/></button><p>{total-count>=10?"Ten questions, each about a country you haven’t stamped.":total-count===1?"One question about the last country you need.":`${total-count} questions, one for each country you still need.`}</p></div>}
   <div className="pill-group" role="group" aria-label="Part of the world">{["World",...REGIONS].map(name=><button type="button" key={name} className="pill" aria-pressed={region===name} onClick={()=>choose(name)}>{name}</button>)}</div>
   <div className="passport-map" ref={map}>
    <svg viewBox={view.join(" ")} role="img" aria-label={`Map of ${region==="World"?"the world":region}. Stamped countries are filled in. The lists below hold the same information.`}>

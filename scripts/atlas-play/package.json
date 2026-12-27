@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node build.mjs",
+    "build": "node build.mjs && node scripts/check-page.mjs",
     "test": "node --experimental-strip-types scripts/check-game.mjs && node --experimental-strip-types scripts/check-presentation.mjs && node scripts/check-visual-context.mjs && node --experimental-strip-types scripts/check-reference-scales.mjs && node --experimental-strip-types scripts/check-feedback-context.mjs && node --experimental-strip-types scripts/check-languages.mjs && node --experimental-strip-types scripts/check-streak.mjs && node --experimental-strip-types scripts/check-challenge.mjs && node --experimental-strip-types scripts/check-leaderboard.mjs && node --experimental-strip-types scripts/check-passport.mjs"
   },
   "dependencies": {

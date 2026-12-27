@@ -1,13 +1,12 @@
 // Draws assets/brand/atlas-play-social-1200x630.png, the picture chat apps show for Atlas Play links.
 // Run: node scripts/build-social-card.mjs   (needs Edge or Chrome installed; BROWSER=path overrides)
 import {execFileSync} from 'node:child_process';
-import {existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync,statSync} from 'node:fs';
+import {mkdtempSync,readFileSync,rmSync,writeFileSync,statSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
+import {browser} from './browser.mjs';
 const dir=path.dirname(path.dirname(fileURLToPath(import.meta.url))),out=path.resolve(dir,'../../assets/brand/atlas-play-social-1200x630.png');
-const browser=[process.env.BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe','/usr/bin/google-chrome','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(p=>p&&existsSync(p));
-if(!browser)throw new Error('No Edge or Chrome found. Set BROWSER to its path.');
 const map=readFileSync(path.join(dir,'public/world.svg'),'utf8').replaceAll('#487562','#82683e').replace('opacity=".14"','opacity=".2"');
 const flag=code=>`<img src="data:image/svg+xml;base64,${readFileSync(path.join(dir,`node_modules/flag-icons/flags/4x3/${code}.svg`)).toString('base64')}">`;
 const html=`<!doctype html><meta charset="utf-8"><style>

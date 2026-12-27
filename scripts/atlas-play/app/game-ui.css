@@ -26,6 +26,8 @@ main{max-width:1500px}
 .passport h1{font-size:clamp(32px,5.4vw,48px);line-height:1.1;margin:6px 0 6px}
 .passport-count{font-size:18px;margin:0 0 16px;color:var(--muted)}
 .passport-count strong{font-family:Georgia,'Iowan Old Style',serif;font-weight:400;font-size:30px;color:var(--green)}
+.passport-hunt{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 20px}
+.passport-hunt p{margin:0;font-size:15px;line-height:1.45;color:var(--muted)}
 .passport-map{background:var(--paper);padding:12px 0 0;border-bottom:1px solid var(--line)}
 /* The map stays in view beside the lists where there is room for both. */
 @media(max-width:760px),(min-height:900px){.passport-map{position:sticky;top:0;z-index:5}}

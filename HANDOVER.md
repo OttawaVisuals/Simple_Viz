@@ -7,6 +7,23 @@
 
 # Handover
 
+## Atlas Play three batches — 2026-12-27
+
+- **First visit:** the download is about 625 KB instead of 1.10 MB. The country data had been bundled twice and the world map three times; nine detailed flags are now small pictures. New visitors see one Play button. "Copy result" and "Challenge a friend" are one button.
+- **Coming back:** region badges in the passport, a weekly leaderboard (Monday to Sunday, posted daily scores added up), and yesterday's final place on the start screen for players who posted.
+- **Learning:** stamped countries open a page of facts, "Your strengths" rates each question style on the last 20 answers, and practice runs ask ten questions in the weakest style.
+- The weekly board needs `migrations/0003_atlas_week.sql` on the live database; it was applied on 2026-12-27, before publishing. Rows posted earlier count as one-day players. The privacy text in `about.html` describes the new weekly key.
+- Daily and challenge questions are unchanged with the packed city data (180 seeded runs compared).
+- "Guess the gap" no longer offers two equally close answers (New Zealand and Cambodia, CO₂, was exactly 4.00 between 3 and 5). Only questions within 0.005 of halfway changed their options. No daily trail changes in the year ahead; about 0.4% of older Classic challenge links contain such a question and are now refused.
+- Badges, facts and strengths are not in the progress link; badges follow from the stamps it carries.
+- Validation: new `check-pack`, `check-badges` and `check-learning` in `npm test`, weekly totals in `check-leaderboard`, and a longer page test. The boards were also played against the real function on a local database.
+
+## Atlas Play second try — 2026-12-27
+
+- The results screen offers "Try the N you missed" after any run with misses ("Close" answers count as missed). It replays exactly those questions, untimed, at their original difficulty, and can be repeated until none are left.
+- Correct answers stamp the passport. No best score, day streak or leaderboard entry is touched.
+- Validation: the page test compares the replayed questions with the missed ones and confirms saved scores do not change.
+
 ## Atlas Play win back a life — 2026-12-27
 
 - In Survival, five correct answers in a row since the last miss win back one life, up to three (`lib/survival.ts`). A counter beside the hearts shows progress and only appears when a life is missing.

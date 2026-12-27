@@ -106,7 +106,10 @@ function bank(data:Dataset,m:Metric,type:Kind,minimum:number,difficulty:Difficul
   else if(type==='gap'){
    chosen.sort((a,b)=>Number(b[m])-Number(a[m]));const ratio=Number(chosen[0][m])/Number(chosen[1][m]);if(!Number.isFinite(ratio)||ratio<1.15||ratio>100)continue;
    // The window of four offered ratios slides at random, so the right answer can be the smallest, the largest or in between.
-   const scale=[1,1.2,1.5,2,3,5,10,20,30,50,100],closest=scale.reduce((best,n)=>Math.abs(n-ratio)<Math.abs(best-ratio)?n:best,1),start=Math.max(0,Math.min(scale.indexOf(closest)-Math.floor(random()*4),scale.length-4));
+   const scale=[1,1.2,1.5,2,3,5,10,20,30,50,100];let closest=scale.reduce((best,n)=>Math.abs(n-ratio)<Math.abs(best-ratio)?n:best,1),start=Math.max(0,Math.min(scale.indexOf(closest)-Math.floor(random()*4),scale.length-4));
+   // A ratio halfway between two steps, such as 4.00 between 3 and 5, has two fair answers, so offer only one of them. The question
+   // is kept, not skipped: removing one would reshuffle all the others and break shared links and daily trails.
+   const low=scale.findIndex((n,i)=>Math.abs((n+scale[i+1])/2-ratio)<.005);if(low>=0){start=low>=3?low-3:low+1;closest=scale[low>=3?low:low+1]}
    const options=scale.slice(start,start+4);rounds.push({type,metric:m,countries:chosen,options,answer:options.indexOf(closest)})
   }else rounds.push({type,metric:m,countries:chosen});
  }

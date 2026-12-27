@@ -2,17 +2,14 @@ import {build} from 'esbuild';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
-import countryCodes from 'i18n-iso-countries';
+import {packCities} from './lib/city-pack.js';
 const dir=path.dirname(fileURLToPath(import.meta.url));
 const dataset=JSON.parse(await readFile(path.join(dir,'public/data/countries.json'),'utf8'));
-const flags={};
-for(const code of new Set(dataset.globalCities.map(c=>c.country))){
- const alpha2=code==='XKX'?'XK':countryCodes.alpha3ToAlpha2(code);
- if(!alpha2)throw new Error(`Missing ISO mapping for ${code}`);
- flags[code]='data:image/svg+xml;base64,'+Buffer.from(await readFile(path.join(dir,'node_modules/flag-icons/flags/4x3',alpha2.toLowerCase()+'.svg'))).toString('base64');
-}
+const flags=JSON.parse(await readFile(path.join(dir,'public/data/flags.json'),'utf8'));
+for(const code of new Set(dataset.globalCities.map(c=>c.country)))if(!flags[code])throw new Error(`No flag for ${code}: run node scripts/build-flags.mjs`);
+const{globalCities,...countryData}=dataset,packed={...countryData,packedCities:packCities(globalCities)};
 const flagLicense=await readFile(path.join(dir,'node_modules/flag-icons/LICENSE'),'utf8');
-const result=await build({absWorkingDir:dir,entryPoints:['entry.tsx'],plugins:[{name:'inline-country-flags',setup(b){b.onResolve({filter:/^atlas-flags$/},()=>({path:'atlas-flags',namespace:'flags'}));b.onLoad({filter:/.*/,namespace:'flags'},()=>({contents:'export default '+JSON.stringify(flags),loader:'js'}));}}],bundle:true,minify:true,write:false,format:'iife',platform:'browser',target:['es2022'],jsx:'automatic',loader:{'.svg':'dataurl','.txt':'text'},define:{'process.env.NODE_ENV':'"production"'},legalComments:'inline'});
+const result=await build({absWorkingDir:dir,entryPoints:['entry.tsx'],plugins:[{name:'inline-data',setup(b){const inline={'atlas-flags':flags,'atlas-data':packed};b.onResolve({filter:/^atlas-(flags|data)$/},a=>({path:a.path,namespace:'inline'}));b.onLoad({filter:/.*/,namespace:'inline'},a=>({contents:JSON.stringify(inline[a.path]),loader:'json'}));}}],bundle:true,minify:true,write:false,format:'iife',platform:'browser',target:['es2022'],jsx:'automatic',loader:{'.svg':'text','.txt':'text'},define:{'process.env.NODE_ENV':'"production"'},legalComments:'inline'});
 let css=await readFile(path.join(dir,'app/globals.css'),'utf8')+'\n'+await readFile(path.join(dir,'app/atlas-theme.css'),'utf8')+'\n'+await readFile(path.join(dir,'app/game-ui.css'),'utf8');
 css=css.split('\n').filter(line=>!line.startsWith('@import')).join('\n').replaceAll("'DM Sans',Arial,sans-serif","system-ui,Arial,sans-serif").replaceAll("'Libre Caslon Display',Georgia,serif","Georgia,'Iowan Old Style',serif");
 // Preserve the light palette, and transform literal colours for a dark blue theme.
@@ -22,7 +19,7 @@ const ids=new Map(colors.map((c,i)=>[c,`--atlas-color-${i}`]));
 css=css.replace(/#[0-9a-fA-F]{3,8}\b/g,c=>`var(${ids.get(c)})`);
 const light=`:root{${colors.map(c=>`${ids.get(c)}:${c}`).join(';')}}`;
 const night=`:root[data-theme="dark"]{color-scheme:dark;${colors.map(c=>`${ids.get(c)}:${dark(c)}`).join(';')}}`;
-css=css.replaceAll("url('/world.svg')",`url("data:image/svg+xml;base64,${Buffer.from(await readFile(path.join(dir,'public/world.svg'))).toString('base64')}")`);
+css=css.replaceAll("url('/world.svg')",'var(--atlas-world)');
 // Explicit night-atlas tokens keep paper, ink and feedback contrast predictable.
 css+=`:root[data-theme="dark"]{--paper:#192638;--ink:#eee3cd;--muted:#c4b99f;--line:#596271;--green:#e3ad84;--orange:#efa277;--atlas-sheet:#213044;--atlas-wash:#2c3c50;--atlas-selected:#493f3a;--atlas-map:#a99370;--atlas-map-ink:#dfca9f;--atlas-success:#b6cf9d;--atlas-success-wash:#293d39;--atlas-error:#efb09b;--atlas-error-wash:#483637}:root[data-theme="dark"] .primary{color:#192638}:root[data-theme="dark"] .primary:hover:not(:disabled){color:#192638}`;
 const code=result.outputFiles[0].text.replaceAll('</script','<\\/script');

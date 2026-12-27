@@ -1,12 +1,12 @@
 import {useEffect,useState} from 'react';
 import {Users,Heart,TreePine,Wifi,Coins,Factory,Ruler,Database,GraduationCap,Utensils,Globe2,Building2,Smile,Beer,Lightbulb,ZoomIn,RotateCcw} from 'lucide-react';
-import datasetJson from '../public/data/countries.json';
+import {dataset as sourceData} from '../assets';
 import globalJson from '../public/data/reference-scales.json';
 import {CountryFlag} from './country-flag';
 import {referenceDomain,scalePosition,zoomReferenceDomain,referenceBins,compactScaleValue,type ReferencePoint} from '../lib/reference-scales';
 import {formatValue,type Dataset,type Round,type Metric} from '../lib/game';
 function CattleIcon({size=15}:{size?:number}){return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M7 7Q2 7 3 3L8 5M17 7Q22 7 21 3L16 5M6 8 8 19Q12 23 16 19L18 8Q12 4 6 8ZM8 15Q12 12 16 15M9 9v2M15 9v2M10 17h.1M14 17h.1"/></svg>}
-const dataset=datasetJson as unknown as Dataset;
+const dataset=sourceData as unknown as Dataset;
 const globals=globalJson.metrics as Record<string,{year:string;source:string;url:string;world:number;places:ReferencePoint[];definition:string}>;
 const icons={population:Users,area:Globe2,life:Heart,happiness:Smile,density:Users,forest:TreePine,renewable:Lightbulb,internet:Wifi,gdp:Coins,co2:Factory,hdi:GraduationCap,heightMale:Ruler,heightFemale:Ruler,doctorates:GraduationCap,mobileTraffic:Database,fixedTraffic:Database,internetTraffic:Database,calories:Utensils,alcohol:Beer,patents:Lightbulb,cattle:CattleIcon};
 export function PositionScale({round:r,motion}:{round:Round;motion:boolean}){

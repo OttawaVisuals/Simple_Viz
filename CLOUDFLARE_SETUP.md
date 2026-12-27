@@ -11,7 +11,7 @@ In the Cloudflare dashboard:
 2. Create a database named `madeclear-feedback`. (The live one is spelled `madeclare-feedback`;
    the site finds it by its binding, so the spelling does not matter.)
 3. Open its **Console**, paste `migrations/0001_feedback.sql`, and run it.
-4. Do the same with `migrations/0002_atlas_scores.sql` for the Atlas Play leaderboard. It uses
+4. Do the same with `migrations/0002_atlas_scores.sql`, then `migrations/0003_atlas_week.sql`, for the Atlas Play leaderboard. Run each file once. It uses
    the same database, binding and secret, so nothing else needs setting up. Until it has run,
    the game works and the leaderboard says it is not available.
 

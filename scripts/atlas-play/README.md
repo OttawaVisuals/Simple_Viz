@@ -120,15 +120,25 @@ Refresh from this directory: `python scripts/fetch-languages.py`, then `node scr
 
 ## Game modes, scoring and the 89-country set (13 November 2026)
 
-**Modes.** Daily trail: ten questions seeded from the device's local date (`seededRandom('atlas-daily-'+date)`), medium, untimed; the first run of the day is the stored result. Classic: ten mixed questions at the chosen difficulty. Survival: three lives, easy for questions 1–4, medium for 5–9, hard after; five correct in a row win back a life, up to three (`lib/survival.ts`). Custom game keeps the measure, style and city-pool selectors. Every non-custom run opens with a population or land-area head-to-head.
+**Modes.** Daily trail: ten questions seeded from the device's local date (`seededRandom('atlas-daily-'+date)`), medium, untimed; the first run of the day is the stored result. Classic: ten mixed questions at the chosen difficulty. Survival: three lives, easy for questions 1–4, medium for 5–9, hard after; five correct in a row win back a life, up to three (`lib/survival.ts`). “Try the ones you missed” on the results screen (mode `retry`) replays the missed questions untimed at their original difficulty; it stamps the passport but stores no score. Custom game keeps the measure, style and city-pool selectors. Every non-custom run opens with a population or land-area head-to-head.
 
 **Day streak** (`lib/streak.ts`, `components/day-streak.tsx`). Finished daily trails are saved as local dates in `atlas-days`. One missed day is forgiven and adds nothing to the count; two in a row end the streak. A trail counts for the day it was started. Checked by `scripts/check-streak.mjs`.
 
 **Passport** (`lib/passport.ts`, `components/passport.tsx`). Correct answers stamp quiz countries, saved as country → date in `atlas-passport`. Map windows for each region share one shape so the page does not jump. A new question style needs a rule in `stampsFor`, and a new country must sit inside its region's window; `scripts/check-passport.mjs` tests both.
 
+**Badges** (`lib/badges.ts`, `components/badges.tsx`). One per region plus the world, worked out from the passport, so nothing extra is stored. Adding a country to a region can un-earn a badge.
+
+**Country pages** (`lib/facts.ts`, `components/country-page.tsx`) open from stamped countries in the passport and use only the quiz data. "Stands out for" is limited to neutral measures. Capitals the quiz never asks about are written out in `lib/facts.ts`.
+
+**Strengths and practice** (`lib/skills.ts`, `components/strengths.tsx`). `atlas-skills` keeps the last 20 right/wrong answers per question style; a style is rated from three answers. Second tries are left out, and so are progress links. `drillRounds` plans ten different questions in one style. Checked, with country pages, by `scripts/check-learning.mjs`.
+
+**First visit.** A browser with no saved play sees one Play button (Classic, easy). `atlas-met` is set after the first finished run or "See all game modes".
+
+**Page size.** The page is about 625 KB compressed; the page test fails above 700. Cities are packed by `lib/city-pack.js` in their original order, because shared links depend on it (`scripts/check-pack.mjs`). The world map is bundled once and reaches the CSS through `--atlas-world`. Flags come from `public/data/flags.json`; rebuild it with `node scripts/build-flags.mjs` after updating `flag-icons` or adding countries. Import quiz data from `assets.ts`, never `countries.json` directly.
+
 **Missing-country runs** use `roundAbout` in `lib/game.ts`, which builds a question whose right answer stamps one chosen country.
 
-**Page test** (`scripts/check-page.mjs`). `npm run build` finishes by opening the built page in hidden Edge or Chrome and playing it at phone and laptop sizes, in about 20 seconds. The page file is written before the test runs, so a failed test means: do not publish it. Set `BROWSER` to a browser path if none is found. New question styles need a way to be answered in `answerAll`.
+**Page test** (`scripts/check-page.mjs`). `npm run build` finishes by opening the built page in hidden Edge or Chrome and playing it at phone and laptop sizes side by side, in about 40 seconds. The page file is written before the test runs, so a failed test means: do not publish it. Set `BROWSER` to a browser path if none is found. New question styles need a way to be answered in `answerAll`.
 
 **Progress links** (`lib/progress.ts`, `components/progress-link.tsx`). `#progress=` holds stamps, daily days, best scores and the latest daily run, ending in a check code so a cut link is refused. Adding one merges and never removes. Anything new that players would miss belongs in this format; raise `VERSION` if its layout changes and keep reading the old one.
 
@@ -136,7 +146,7 @@ Refresh from this directory: `python scripts/fetch-languages.py`, then `node scr
 
 **Link preview.** `node scripts/build-social-card.mjs` redraws `assets/brand/atlas-play-social-1200x630.png` with an installed Edge or Chrome; `build.mjs` adds the tags. The picture is the same for every link, because a challenge sits after the `#` and chat apps never see it.
 
-**Leaderboard** (`components/leaderboard.tsx`, `functions/api/atlas-scores.js`, `migrations/0002_atlas_scores.sql` in the repository root). Daily trail only, first run only, posted by choice. Names are three numbers turned into words by `lib/player-names.ts` (the default), or three initials. Rude initials are refused by a block list kept in the server function. The server recomputes the total and refuses scores the rules cannot produce, but cannot tell a real perfect score from a faked one. `scripts/check-leaderboard.mjs` runs the real function and migration on SQLite.
+**Leaderboard** (`components/leaderboard.tsx`, `components/week-board.tsx`, `functions/api/atlas-scores.js`, `migrations/0002_atlas_scores.sql` and `0003_atlas_week.sql` in the repository root). Weekly totals group rows by a key that changes every Monday, so days can be added up within a week and not across weeks. `atlas-posts` keeps two weeks of a browser's own posted scores (`lib/posts.ts`) for its weekly total and yesterday's result. Run migration 0003 before publishing the function that uses it. Daily trail only, first run only, posted by choice. Names are three numbers turned into words by `lib/player-names.ts` (the default), or three initials. Rude initials are refused by a block list kept in the server function. The server recomputes the total and refuses scores the rules cannot produce, but cannot tell a real perfect score from a faked one. `scripts/check-leaderboard.mjs` runs the real function and migration on SQLite.
 
 To try it locally with the server, from the repository root: `wrangler pages dev . --d1 FEEDBACK_DB --binding FEEDBACK_HASH_KEY=local-test-only`, then run the migration on the local database.
 

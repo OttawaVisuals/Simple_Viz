@@ -15,7 +15,7 @@ for(const metric of Object.keys(data.metrics))for(const type of availableTypes(m
   if(type==='compare')selection=r.countries[0][metric]>r.countries[1][metric]?0:1;
   if(type==='rank'){assert.equal(r.countries.length,3);order=[...r.countries].sort((a,b)=>b[metric]-a[metric]);a={ranking:order.map(c=>c.id)};assert.equal(canAnswer(r,null,{}),false);assert.equal(canAnswer(r,null,{ranking:[order[0].id,order[0].id,order[1].id]}),false);assert.equal(grade(r,null,order,{ranking:[...a.ranking].reverse()}),false)}
   if(type==='insert'){const gaps=r.countries.map(c=>Math.abs(c[metric]-r.target[metric])/Math.max(Math.abs(c[metric]),Math.abs(r.target[metric]))),s=[...gaps].sort((a,b)=>a-b);assert.ok(s[1]-s[0]>=.05);selection=gaps.indexOf(s[0]);assert.equal(selection,closestIndex(r))}
-  if(type==='gap'){a={choice:r.answer};const ratio=r.countries[0][metric]/r.countries[1][metric];assert.equal(r.options[r.answer],r.options.reduce((a,b)=>Math.abs(a-ratio)<Math.abs(b-ratio)?a:b))}
+  if(type==='gap'){a={choice:r.answer};const ratio=r.countries[0][metric]/r.countries[1][metric];const away=r.options.map(o=>Math.abs(o-ratio)).sort((a,b)=>a-b);assert.equal(Math.abs(r.options[r.answer]-ratio),away[0]);assert.ok(away[1]-away[0]>=.0099,`Two fair answers: ${r.countries.map(c=>c.id)} ${metric} ${ratio}`)}
   assert.ok(grade(r,selection,order,a));checked++;
  }
  assert.ok(Math.min(...scores.easy)>=Math.max(...scores.hard),metric+'/'+type);
@@ -49,6 +49,10 @@ for(const difficulty of ['easy','medium','hard'])for(let i=0;i<60;i++){const r=g
 normalizeDataset(data);assert.ok(data.globalCities.every(x=>!/\(/.test(x.name)&&!/\(|, /.test(x.countryName)));assert.ok(data.globalCities.some(x=>x.name==='Riyadh'&&x.unName.includes('Riyāḑ')));
 for(const difficulty of ['easy','medium','hard']){const pool=cityPool(data,difficulty,1e6),per={};for(const x of pool)per[x.country]=(per[x.country]||0)+1;assert.ok(pool.length>=60,difficulty+pool.length);assert.ok(Math.max(...Object.values(per))<=(difficulty==='hard'?10:4),difficulty)}
 // Flag, capital and city-to-country questions.
+// A ratio halfway between two offered numbers would have two fair answers. New Zealand and Cambodia (CO₂, 4.00) once did.
+for(const metric of Object.keys(data.metrics).filter(m=>availableTypes(m).includes('gap')))for(const difficulty of ['easy','medium','hard'])for(let i=0;i<150;i++){
+ const r=generateRound(data,metric,undefined,false,'gap',{difficulty,rng:seededRandom(metric+difficulty+i)}),ratio=r.countries[0][metric]/r.countries[1][metric],away=r.options.map(o=>Math.abs(o-ratio)).sort((a,b)=>a-b);
+ assert.equal(Math.abs(r.options[r.answer]-ratio),away[0]);assert.ok(away[1]-away[0]>=.0099,`Two fair answers: ${r.countries.map(c=>c.id)} ${metric} ${ratio}`)}
 for(const type of ['flag','capital','whereis'])for(const difficulty of ['easy','medium','hard'])for(let i=0;i<60;i++){
  const r=generateRound(data,'all',undefined,false,type,{difficulty});assert.equal(r.choices.length,4);assert.equal(new Set(r.choices.map(x=>x.id)).size,4);assert.equal(new Set(r.choices.map(x=>x.label)).size,4);
  assert.equal(canAnswer(r,null,{}),false);assert.equal(canAnswer(r,null,{choice:4}),false);assert.ok(grade(r,null,[],{choice:r.answer}));assert.equal(grade(r,null,[],{choice:(r.answer+1)%4}),false);

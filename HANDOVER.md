@@ -7,6 +7,13 @@
 
 # Handover
 
+## Atlas Play one-region runs — 2026-12-27
+
+- "Play one region" on the start screen, and a button in the passport when a region is chosen, start ten questions that stay in Africa, the Americas, Asia, Europe or Oceania.
+- Every second question is about a country without a stamp, while there are any, so a run helps finish the region's badge. The results show how many are stamped.
+- Limits: no "Closest value" (slow to prepare on phones), seven styles in Oceania (four countries), no best score and no challenge link.
+- Validation: `check-regions.mjs` plays 180 planned runs, and the page test plays Oceania and the Americas.
+
 ## Atlas Play review — 2026-12-27
 
 - Missed questions come back after 1, 3 and 7 days. Three right answers in a row clear one; a miss starts it over. Up to ten a run, longest waiting first.

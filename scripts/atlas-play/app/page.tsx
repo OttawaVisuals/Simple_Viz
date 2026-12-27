@@ -1,6 +1,6 @@
 import {languageMetadata,languageEntries} from "../lib/languages";
 import {PageFeedback,type FeedbackHandle} from "../components/page-feedback";
-import {QuizHelp} from "../components/quiz-help";import {DayStreak} from "../components/day-streak";import {parseDays,addDay,dayStreak} from "../lib/streak";import {PassportRow,PassportView,NewStamps} from "../components/passport";import {stampsFor,parsePassport,addStamps,type Passport} from "../lib/passport";import {SaveProgress,ProgressInvite} from "../components/progress-link";import {isEmpty,mergeProgress,progressUrl,readProgress,type Progress} from "../lib/progress";import {LIVES,WIN_BACK,livesAfter,winBackCount} from "../lib/survival";import {Strengths} from "../components/strengths";import {addAnswer,drillRounds,parseSkills,type Skills} from "../lib/skills";import {addMiss,addReview,dueReviews,isWaiting,loadRound,parseReviews,reorder,type Review} from "../lib/review";import {ReviewRow} from "../components/review";import {QuitDialog} from "../components/quit-dialog";import {newBadges} from "../lib/badges";import {BadgeNews} from "../components/badges";import {YesterdayResult} from "../components/week-board";import {Leaderboard,savedPosts,type LeaderboardEntry} from "../components/leaderboard";import {RUN_LENGTH,challengeUrl,readChallenge,runPrint,seedText,newSeed,sum,markOf,type Challenge,type Mark,type Run} from "../lib/challenge";
+import {QuizHelp} from "../components/quiz-help";import {DayStreak} from "../components/day-streak";import {parseDays,addDay,dayStreak} from "../lib/streak";import {PassportRow,PassportView,NewStamps} from "../components/passport";import {stampsFor,parsePassport,addStamps,type Passport} from "../lib/passport";import {SaveProgress,ProgressInvite} from "../components/progress-link";import {isEmpty,mergeProgress,progressUrl,readProgress,type Progress} from "../lib/progress";import {LIVES,WIN_BACK,livesAfter,winBackCount} from "../lib/survival";import {Strengths} from "../components/strengths";import {addAnswer,drillRounds,parseSkills,type Skills} from "../lib/skills";import {addMiss,addReview,dueReviews,isWaiting,loadRound,parseReviews,reorder,type Review} from "../lib/review";import {ReviewRow} from "../components/review";import {regionRounds} from "../lib/regions";import {RegionPicker} from "../components/region-picker";import {QuitDialog} from "../components/quit-dialog";import {badges,newBadges} from "../lib/badges";import {BadgeNews} from "../components/badges";import {YesterdayResult} from "../components/week-board";import {Leaderboard,savedPosts,type LeaderboardEntry} from "../components/leaderboard";import {RUN_LENGTH,challengeUrl,readChallenge,runPrint,seedText,newSeed,sum,markOf,type Challenge,type Mark,type Run} from "../lib/challenge";
 import {questionReport} from "../lib/feedback-context";
 import {CountryRanking} from "../components/city-ranking";
 import {questionTitle} from "../lib/presentation";
@@ -13,7 +13,7 @@ import {Globe2,ArrowRight,ArrowDown,X,Check,GripVertical,MoveVertical,Layers3,Ba
 import {closestIndex,generateRound,roundAbout,formatValue,scoreAnswer,awardPoints,canAnswer,roundSource,explanation,answerSummary,shuffle,availableTypes,trailTypes,modeNames,seededRandom,normalizeDataset,type Difficulty,type Kind,type ExtraAnswer,type Country,type Metric,type Round,type Dataset,type Result,type Award,type Random} from "../lib/game";
 const icons={compare:BarChart3,insert:MoveVertical,rank:Layers3,topfive:ListOrdered,gap:Ratio,exception:ScanSearch,pin:MapPin,estimate:SlidersHorizontal,history:TrendingUp,languages:Languages,flag:Flag,capital:Landmark,whereis:Building2};
 const labels:Record<Kind,string>={compare:"Head to head",insert:"Closest value",rank:"Podium",topfive:"City podium",gap:"Guess the gap",exception:"Odd one out",pin:"Pin the city",estimate:"Estimate",history:"Then vs now",languages:"Languages",flag:"Name the flag",capital:"Capital city",whereis:"City to country"};
-type Mode="daily"|"classic"|"survival"|"practice"|"challenge"|"hunt"|"retry"|"drill"|"review";
+type Mode="daily"|"classic"|"survival"|"practice"|"challenge"|"hunt"|"retry"|"drill"|"review"|"region";
 type Screen="start"|"play"|"done"|"passport";
 type LogEntry={round:Round;level:Difficulty;title:string;summary:string;kind:Kind;result:Result;award:Award};
 type DailyRecord={date:string;points:number;correct:number;marks:string;scores?:number[]};
@@ -21,7 +21,7 @@ const SITE="https://madeclear.ca/visualizations/atlas-play";
 /** Pins and sliders can be adjusted, so they wait for a button. Every other answer counts as soon as it is chosen. */
 const needsCheck=(r:Round)=>r.type==="pin"||r.type==="estimate";
 const helpFor=(r:Round)=>isExtra(r)?extraHelp(r):"";
-const modeLabels:Record<Mode,string>={daily:"Daily trail",classic:"Classic",survival:"Survival",practice:"Custom game",challenge:"Challenge",hunt:"Missing countries",retry:"Second try",drill:"Practice",review:"Review"};
+const modeLabels:Record<Mode,string>={daily:"Daily trail",classic:"Classic",survival:"Survival",practice:"Custom game",challenge:"Challenge",hunt:"Missing countries",retry:"Second try",drill:"Practice",review:"Review",region:"One region"};
 const read=(key:string)=>{try{return localStorage.getItem(key)}catch{return null}};
 const write=(key:string,value:string)=>{try{localStorage.setItem(key,value)}catch{}};
 function today(){const d=new Date(),pad=(n:number)=>String(n).padStart(2,"0");return{key:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,label:dateLabel(d)}}
@@ -43,7 +43,7 @@ export default function Home(){
  const[moved,setMoved]=useState<Progress|"broken"|null>(()=>readProgress(location.hash)),[moveKey,setMoveKey]=useState(0),[saving,setSaving]=useState(false);
  function closeMoved(){setMoved(null);if(location.hash.startsWith("#progress="))history.replaceState(null,"",location.pathname+location.search)}
  // Recent results per question style, and the style a practice run is on.
- const[skills,setSkills]=useState<Skills>(()=>parseSkills(read("atlas-skills"))),drillKind=useRef<Kind>("compare");
+ const[skills,setSkills]=useState<Skills>(()=>parseSkills(read("atlas-skills"))),drillKind=useRef<Kind>("compare"),regionName=useRef("Africa");
  // Missed questions waiting to come back.
  const[reviews,setReviews]=useState<Review[]>([]);
  // A second try or a review: the difficulty each question had. After a second try, also the mode it came from.
@@ -125,6 +125,7 @@ export default function Home(){
    let previous:Kind|undefined;plan.current=shuffle(data.countries.filter(c=>!passport[c.id])).slice(0,RUN_LENGTH).map(c=>{const r=roundAbout(data,c.id,previous,{difficulty});previous=r.type;return r});
    if(!plan.current.length)return;show(plan.current[0])
   }
+  else if(m==="region"){plan.current=regionRounds(data,regionName.current,passport,difficulty,RUN_LENGTH);show(plan.current[0])}
   else if(m==="drill"){plan.current=drillRounds(data,drillKind.current,difficulty,RUN_LENGTH);show(plan.current[0])}
   else if(m==="retry"){if(mode!=="retry")retryFrom.current=mode;plan.current=missed.map(e=>e.round);pastLevels.current=missed.map(e=>e.level);show(plan.current[0])}
   else if(m==="review"){const set=due.slice(0,RUN_LENGTH);plan.current=set.map(x=>reorder(loadRound(data,x.round)!));pastLevels.current=set.map(x=>x.level);show(plan.current[0])}
@@ -169,10 +170,14 @@ export default function Home(){
  function goToSite(e:MouseEvent<HTMLAnchorElement>){if(!busy.current||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();const url=e.currentTarget.href;leave(()=>{location.href=url})}
  const meta=round&&data?roundSource(data,round):null,sorted=round?[...round.countries,...(round.target?[round.target]:[])].sort((a,b)=>Number(b[round.metric])-Number(a[round.metric])):[];
  const Icon=round?icons[round.type]:Globe2,correctIndex=round?.target&&round.type==="insert"?closestIndex(round):0;
+ const modeName=mode==="region"?regionName.current:modeLabels[mode],regionTitle=regionName.current==="Americas"?"the Americas":regionName.current;
+ /** How much of the region just played is stamped. */
+ const regionBadge=mode==="region"&&data?badges(data.countries,passport).find(b=>b.name===regionName.current):undefined;
+ function playRegion(name:string){regionName.current=name;start("region")}
  /** What the main button on the results screen starts. */
  const source=mode==="retry"?retryFrom.current:mode;
  const again:Mode=source==="review"?(due.length?"review":playedToday?"classic":"daily"):firstRun&&source!=="daily"&&!playedToday?"daily":source==="daily"||source==="challenge"||(source==="hunt"&&!!data?.countries.every(c=>passport[c.id]))?"classic":source;
- const againLabel=again==="review"?`Review ${Math.min(due.length,RUN_LENGTH)} more`:again==="daily"?"Play today’s trail":again==="hunt"?"Find more":again===mode||again==="practice"||again==="drill"?"Play again":`Play ${modeLabels[again]}`,missedCount=log.filter(e=>!e.result.correct).length;
+ const againLabel=again==="review"?`Review ${Math.min(due.length,RUN_LENGTH)} more`:again==="daily"?"Play today’s trail":again==="hunt"?"Find more":again===mode||again==="practice"||again==="drill"||again==="region"?"Play again":`Play ${modeLabels[again]}`,missedCount=log.filter(e=>!e.result.correct).length;
  /** Reviewed questions that have now been answered right three times. */
  const clearedCount=mode==="review"?log.filter(e=>!isWaiting(reviews,e.round)).length:0;
  /** In Survival, correct answers so far towards winning back a life. */
@@ -182,7 +187,7 @@ export default function Home(){
  /** Daily, Classic and challenge runs can be replayed from a link, so sharing one is also a challenge. */
  const canReplay=!!run.current&&mode!=="retry";
  const marksLine=()=>log.map(e=>({full:"🟩",part:"🟨",miss:"🟥"})[markOf(e.result)]).join(""),scoreLine=()=>`${points.toLocaleString("en-US")} pts on Atlas Play`;
- const shareText=()=>`I scored ${scoreLine()} (${modeLabels[mode]}), ${correctCount} of ${log.length} correct.\n${marksLine()}\n${SITE}`;
+ const shareText=()=>`I scored ${scoreLine()} (${modeName}), ${correctCount} of ${log.length} correct.\n${marksLine()}\n${SITE}`;
  const challengeText=()=>{const r=run.current!,inARow=mode==="daily"?dayStreak(days,day.key).current:0;
   return`I scored ${scoreLine()} (${r.kind==="daily"?`${labelOf(r.seed)} trail`:`Classic, ${r.difficulty}`})${inARow>1?`, day ${inARow} in a row`:""}.\n${marksLine()}\nSame ten questions: can you beat me?\n${challengeUrl(SITE,{...r,scores:log.map(e=>e.award.total),marks:log.map(e=>markOf(e.result))})}`};
  // How the friend was doing after the same number of answers, so nothing is given away early.
@@ -221,12 +226,13 @@ export default function Home(){
    <div className="start-options" role="group" aria-label="Settings for Classic">
     <div className="pill-group" role="group" aria-label="Classic difficulty"><span>Classic difficulty</span>{(["easy","medium","hard"] as Difficulty[]).map(d=><button type="button" key={d} className="pill" aria-pressed={difficulty===d} onClick={()=>{setDifficulty(d);write("atlas-difficulty",d)}}>{d[0].toUpperCase()+d.slice(1)}<small>×{({easy:"1",medium:"1.5",hard:"2"})[d]}</small></button>)}</div>
     <div className="pill-group" role="group" aria-label="Speed bonus"><span>Speed bonus</span><button type="button" className="pill" aria-pressed={timed} onClick={()=>{setTimed(v=>{write("atlas-timed",v?"off":"on");return !v})}}><Timer size={14} aria-hidden="true"/>{timed?"On":"Off"}</button></div>
-    <p className="start-note">Difficulty also sets custom games, practice and country hunts. The daily trail is always medium, with no timer.</p>
+    <p className="start-note">Difficulty also sets region runs, custom games, practice and country hunts. The daily trail is always medium, with no timer.</p>
    </div>
    <button type="button" className="mode-card" disabled={!data} onClick={()=>start("survival")}><Heart size={22} aria-hidden="true"/><strong>Survival</strong><span>Three lives, and harder questions as you go. Five right in a row wins a life back.</span><em>{records.survival?`Best ${records.survival.toLocaleString("en-US")} pts`:"Play"} <ArrowRight size={15}/></em></button>
   </div>
   {!due.length&&reviewRow}
   {data&&<PassportRow countries={data.countries} passport={passport} onOpen={openPassport}/>}
+  {data&&<RegionPicker countries={data.countries} passport={passport} onPlay={playRegion}/>}
   <details className="custom-game" onToggle={e=>setBoardOpen(e.currentTarget.open)}><summary>Today’s leaderboard</summary>{boardOpen&&<Leaderboard key={day.key} day={day.key} label={day.label} entry={boardEntry(playedToday)}/>}</details>
   <Strengths skills={skills} onPractise={kind=>{drillKind.current=kind;start("drill")}}/>
   <details className="custom-game"><summary>Custom game</summary>
@@ -244,7 +250,7 @@ export default function Home(){
  {screen==="play"&&round&&meta&&<div className="play-screen">
   <div className="hud" role="group" aria-label="Game status">
    <button type="button" className="hud-quit" aria-label="Quit to menu" title="Quit to menu" onClick={()=>leave(()=>setScreen("start"))}><X size={18}/></button>
-   <div className="hud-mode"><strong>{modeLabels[mode]}</strong><span>{mode==="survival"?`Question ${number}`:`${number} of ${length}`} · {level[0].toUpperCase()+level.slice(1)}</span></div>
+   <div className="hud-mode"><strong>{modeName}</strong><span>{mode==="survival"?`Question ${number}`:`${number} of ${length}`} · {level[0].toUpperCase()+level.slice(1)}</span></div>
    {mode==="survival"?<div className="hud-lives" role="img" aria-label={`${lives} of ${LIVES} lives left${winBack===null?"":`. ${winBack} of ${WIN_BACK} correct in a row to win one back`}`}>{Array.from({length:LIVES},(_,i)=><Heart key={i} size={18} className={`${i<lives?"alive":"lost"}${wonLife&&i===lives-1?" won":""}`}/>)}{winBack!==null&&<span>{winBack} of {WIN_BACK} to win back a life</span>}</div>
     :<div className="hud-dots" role="img" aria-label={`Question ${number} of ${length}. ${correctCount} correct so far.`}>{Array.from({length},(_,i)=><span key={i} className={log[i]?markOf(log[i].result):i===number-1?"current":""}/>)}</div>}
    <div className={`hud-streak ${streak>1?"on":""}`} aria-label={`Streak ${streak}`}><Flame size={16} aria-hidden="true"/>{streak}</div>
@@ -271,21 +277,22 @@ export default function Home(){
    <details className="see-data"><summary>See the data</summary><RevealDetails round={round} answer={extraAnswer} motion={motion} source={meta} onSources={()=>setSources(true)}/></details>
   </div>}
   <div className={`game-actions ${answered||needsCheck(round)?"":"quiet"}`}><span>{answered&&over?(mode==="survival"?"Out of lives.":"That was the last question."):`${meta.source} · ${meta.year}`}</span>{answered?<button className="primary" onClick={next}>{over?"See results":"Next question"}<ArrowRight size={17}/></button>:needsCheck(round)&&<button className="primary" onClick={submit} disabled={!ready}>Check answer <ArrowRight size={17}/></button>}</div>
-  <div className="question-report-action"><button type="button" className="text-button" onClick={()=>feedback.current?.report(questionReport(round,questionTitle(round),[`Game: ${modeLabels[mode]}`,`Difficulty: ${level}`,`City pool: ${mode==="practice"?cityMinimum:1000000}`,`Measure filter: ${mode==="practice"?filter:"all"}`,`Style: ${mode==="practice"?style:"mixed"}`],number,answered,selection,extraAnswer,`${meta.source} · ${meta.year}`))}>Report this question</button></div>
+  <div className="question-report-action"><button type="button" className="text-button" onClick={()=>feedback.current?.report(questionReport(round,questionTitle(round),[`Game: ${modeName}`,`Difficulty: ${level}`,`City pool: ${mode==="practice"?cityMinimum:1000000}`,`Measure filter: ${mode==="practice"?filter:"all"}`,`Style: ${mode==="practice"?style:"mixed"}`],number,answered,selection,extraAnswer,`${meta.source} · ${meta.year}`))}>Report this question</button></div>
   </section>
  </div>}
 
- {screen==="passport"&&data&&<PassportView data={data} countries={data.countries} passport={passport} onBack={()=>setScreen(backTo)} onHunt={()=>start("hunt")} onSave={isEmpty(progress)?null:()=>setSaving(true)}/>}
+ {screen==="passport"&&data&&<PassportView data={data} countries={data.countries} passport={passport} onBack={()=>setScreen(backTo)} onHunt={()=>start("hunt")} onRegion={playRegion} onSave={isEmpty(progress)?null:()=>setSaving(true)}/>}
 
  {screen==="done"&&<section className="done" aria-label="Results">
-  <p className="start-kicker">{mode==="daily"?`Daily trail · ${labelOf(trailDay.current)}`:modeLabels[mode]+(mode==="classic"||mode==="challenge"?` · ${run.current?.difficulty}`:mode==="hunt"?` · ${difficulty}`:"")}</p>
-  <h2>{rival?lead>0?`You win by ${lead.toLocaleString("en-US")}.`:lead<0?`Your friend wins by ${(-lead).toLocaleString("en-US")}.`:"A dead heat.":mode==="retry"?missedCount?`${correctCount} of ${log.length} this time.`:"You got them all this time.":mode==="review"?missedCount?`You remembered ${correctCount} of ${log.length}.`:"You remembered them all.":mode==="drill"?`${correctCount} of ${log.length} on ${modeNames[drillKind.current]}.`:mode==="hunt"?`You found ${fresh.length} of ${log.length}.`:mode==="survival"?`You lasted ${log.length} question${log.length===1?"":"s"}.`:correctCount>=9?"A worldly performance.":correctCount>=6?"Solid ground.":correctCount>=3?"Your world just got bigger.":"So much left to discover."}</h2>
+  <p className="start-kicker">{mode==="daily"?`Daily trail · ${labelOf(trailDay.current)}`:modeName+(mode==="classic"||mode==="challenge"?` · ${run.current?.difficulty}`:mode==="hunt"||mode==="region"?` · ${difficulty}`:"")}</p>
+  <h2>{rival?lead>0?`You win by ${lead.toLocaleString("en-US")}.`:lead<0?`Your friend wins by ${(-lead).toLocaleString("en-US")}.`:"A dead heat.":mode==="retry"?missedCount?`${correctCount} of ${log.length} this time.`:"You got them all this time.":mode==="review"?missedCount?`You remembered ${correctCount} of ${log.length}.`:"You remembered them all.":mode==="region"?`${correctCount} of ${log.length} in ${regionTitle}.`:mode==="drill"?`${correctCount} of ${log.length} on ${modeNames[drillKind.current]}.`:mode==="hunt"?`You found ${fresh.length} of ${log.length}.`:mode==="survival"?`You lasted ${log.length} question${log.length===1?"":"s"}.`:correctCount>=9?"A worldly performance.":correctCount>=6?"Solid ground.":correctCount>=3?"Your world just got bigger.":"So much left to discover."}</h2>
   <div className="big-score"><AnimatedNumber value={points} motion={motion}/><span> pts</span></div>
   <p className="done-line">{correctCount} of {log.length} correct · best streak {bestStreak}{newBest?" · new personal best":mode==="classic"&&records.classic[difficulty]?` · best ${records.classic[difficulty].toLocaleString("en-US")}`:mode==="survival"&&records.survival?` · best ${records.survival.toLocaleString("en-US")}`:""}</p>
   {rival?<div className="duel">{([["You",points,log.map(e=>markOf(e.result))],["Friend",sum(rival.scores),rival.marks]] as [string,number,Mark[]][]).map(([who,total,marks])=><div key={who}><strong>{who}</strong><div className="done-marks" role="img" aria-label={`${who}: ${marks.filter(m=>m==="full").length} of ${marks.length} correct`}>{marks.map((m,i)=><span key={i} className={m}/>)}</div><b>{total.toLocaleString("en-US")}</b></div>)}</div>
    :<div className="done-marks" role="img" aria-label="Result of each question">{log.map((e,i)=><span key={i} className={markOf(e.result)}/>)}</div>}
   {mode==="daily"&&playedToday&&playedToday.points!==points&&<p className="start-note">Your first run today counts: {playedToday.points.toLocaleString("en-US")} pts. This one was practice.</p>}
   {mode==="retry"&&<p className="start-note">A second try stamps your passport, but doesn’t count towards best scores or the leaderboard.</p>}
+  {regionBadge&&<p className="start-note">{regionBadge.earned?`Every country in ${regionTitle} is stamped.`:`${regionBadge.have} of ${regionBadge.total} countries in ${regionTitle} stamped.`}</p>}
   {mode==="review"?<p className="start-note">{[clearedCount&&`${clearedCount} cleared`,correctCount>clearedCount&&`${correctCount-clearedCount} back in a few days`,missedCount&&`${missedCount} back tomorrow`].filter(Boolean).join(" · ")}<br/>Reviews don’t count towards best scores or the leaderboard.</p>
    :mode!=="retry"&&missedCount>0&&<p className="start-note">{missedCount===1?"The one you missed comes":`The ${missedCount} you missed come`} back in Review tomorrow.</p>}
   {mode==="daily"&&<DayStreak days={days} today={day.key}/>}

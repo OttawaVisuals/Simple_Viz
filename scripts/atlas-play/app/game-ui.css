@@ -66,6 +66,10 @@ main{max-width:1500px}
 .passport-hunt{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 20px}
 .passport-hunt p{margin:0;font-size:15px;line-height:1.45;color:var(--muted)}
 .passport-save{margin:-6px 0 20px}
+.passport-region-play{margin:0 0 16px}
+.region-picker p{margin:2px 0 12px;font-size:15px;line-height:1.5;max-width:62ch}
+.region-pills{display:flex;flex-wrap:wrap;gap:10px;padding-bottom:8px}
+.region-pills small{font-size:14px;color:var(--muted)}
 .save-dialog{width:min(480px,calc(100vw - 36px))}
 .save-link{display:block;width:100%;min-height:44px;margin:0 0 16px;padding:8px 10px;border:1px solid var(--line);border-radius:2px;background:var(--paper);color:var(--ink);font:15px ui-monospace,Consolas,monospace;text-overflow:ellipsis}
 .quit-dialog .save-note{font-size:15px;margin:16px 0 0}

@@ -28,7 +28,7 @@ export function NewStamps({countries,passport,ids,count,onOpen}:{countries:Count
  </section>
 }
 
-export function PassportView({data,countries,passport,onBack,onHunt,onSave}:{data:Dataset;countries:Country[];passport:Passport;onBack:()=>void;onHunt:()=>void;onSave:(()=>void)|null}){
+export function PassportView({data,countries,passport,onBack,onHunt,onRegion,onSave}:{data:Dataset;countries:Country[];passport:Passport;onBack:()=>void;onHunt:()=>void;onRegion:(region:string)=>void;onSave:(()=>void)|null}){
  const[region,setRegion]=useState("World"),[missing,setMissing]=useState(false),[picked,setPicked]=useState<Country|null>(null),[open,setOpen]=useState<Country|null>(null);
  const sorted=useMemo(()=>[...countries].sort((a,b)=>a.name.localeCompare(b.name)),[countries]);
  const total=countries.length,count=countries.filter(c=>passport[c.id]).length,view=mapWindows[region],unit=view[2]/720;
@@ -44,6 +44,7 @@ export function PassportView({data,countries,passport,onBack,onHunt,onSave}:{dat
   {count<total&&<div className="passport-hunt"><button type="button" className="primary" onClick={onHunt}>Hunt for missing countries <ArrowRight size={17}/></button><p>{total-count>=10?"Ten questions, each about a country you haven’t stamped.":total-count===1?"One question about the last country you need.":`${total-count} questions, one for each country you still need.`}</p></div>}
   {onSave&&<div className="passport-save"><button type="button" className="pill" onClick={onSave}>Save or move my progress</button></div>}
   <BadgeRings list={badges(countries,passport)} chosen={region} onChoose={choose}/>
+  {region!=="World"&&<div className="passport-region-play"><button type="button" className="pill" onClick={()=>onRegion(region)}>Play ten questions about {region==="Americas"?"the Americas":region} <ArrowRight size={15}/></button></div>}
   <div className="passport-map" ref={map}>
    <svg viewBox={view.join(" ")} role="img" aria-label={`Map of ${region==="World"?"the world":region}. Stamped countries are filled in. The lists below hold the same information.`}>
     <image href={worldUrl} width="720" height="360"/>

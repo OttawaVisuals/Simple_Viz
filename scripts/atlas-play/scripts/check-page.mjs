@@ -16,7 +16,7 @@ const SIZES=[[375,812,'a phone'],[1280,800,'a laptop']],only=process.env.PAGE_TE
 if(only===undefined){
  const codes=await Promise.all(SIZES.map((_,i)=>new Promise(done=>spawn(process.execPath,[fileURLToPath(import.meta.url),page],{stdio:'inherit',env:{...process.env,PAGE_TEST_SIZE:String(i)}}).once('exit',done))));
  if(codes.some(c=>c!==0))process.exit(1);
- console.log(`Download about ${Math.round(download/1000)} KB.`);console.log('PASS page: opens, plays all modes, first visit, second tries, hunt, passport, country pages, practice, review, progress link and quit on phone and laptop sizes in both themes, with no script errors or sideways scrolling.');process.exit(0)
+ console.log(`Download about ${Math.round(download/1000)} KB.`);console.log('PASS page: opens, plays all modes, first visit, second tries, hunt, passport, country pages, practice, one region, review, progress link and quit on phone and laptop sizes in both themes, with no script errors or sideways scrolling.');process.exit(0)
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),profile=mkdtempSync(path.join(tmpdir(),'atlas-page-'));
 const child=spawn(browser,['--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check','--remote-debugging-port=0',`--user-data-dir=${profile}`,'about:blank'],{stdio:'ignore'});
@@ -71,6 +71,11 @@ try{
   assert.equal(facts.rings,6);assert.ok(facts.rows>=8&&!facts.wide,JSON.stringify(facts));
   assert.ok(await run(`const before=parseInt(one('.passport-count strong').textContent);press('Hunt for missing');await until(()=>one('.question-head h2'),'hunt question');await answerAll();return before>0`),'Correct answers stamped the passport');
   await run(`press('Menu');await until(()=>one('.start'),'menu');document.querySelectorAll('.mode-card')[1].click();await until(()=>one('.country-choice'),'question');one('.country-choice').click();await until(()=>one('.verdict'),'answer');one('.hud-quit').click();await until(()=>one('dialog'),'quit question');press('Quit run');await until(()=>one('.start'),'menu after quitting')`);
+  // A region run, from the start screen and from the passport. No best score changes.
+  const region=await run(`const best=()=>JSON.stringify(Object.entries(localStorage).filter(([k])=>/best|daily|days/.test(k)).sort()),before=best();one('.region-picker summary').click();if(document.documentElement.scrollWidth>innerWidth)throw new Error('Region buttons too wide');const pills=document.querySelectorAll('.region-pills button').length;
+   press('Oceania');await until(()=>one('.question-head h2'),'region question');const hud=one('.hud-mode').textContent;await answerAll();const asked=document.querySelectorAll('.review li').length,text=one('.done').textContent;press('Menu');await until(()=>one('.start'),'menu');
+   press('Open passport');await until(()=>one('.badge-rings'),'passport');[...document.querySelectorAll('.badge-rings button')].find(b=>b.textContent.includes('Americas')).click();await pause(50);press('about the Americas');await until(()=>one('.question-head h2'),'Americas question');await answerAll();const second=one('.done h2').textContent;press('Menu');await until(()=>one('.start'),'menu');return{pills,hud,asked,text,second,same:before===best()}`);
+  assert.deepEqual([region.pills,region.asked,region.same],[5,10,true]);assert.match(region.hud,/Oceania/);assert.match(region.text,/of 4 countries in Oceania stamped|Every country in Oceania/);assert.match(region.second,/of 10 in the Americas/);clean(`in region runs on ${name}`);
   // Practice asks ten questions in the weakest style.
   await run(`localStorage.setItem('atlas-skills','{"flag":"111","capital":"0100"}')`);await open();
   const drill=await run(`one('.strengths summary').click();const text=one('.strengths').textContent;press('Practise Capitals');await until(()=>one('.question-head h2'),'practice question');await answerAll();const asked=document.querySelectorAll('.review li').length,kept=JSON.parse(localStorage.getItem('atlas-skills')).capital.length;press('Menu');await until(()=>one('.start'),'menu');return{text,asked,kept}`);

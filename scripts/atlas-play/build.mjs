@@ -37,6 +37,15 @@ const html=`<!doctype html>
 <meta property="og:description" content="How well do you know the world? A geography game with a daily trail and thirteen question styles.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://madeclear.ca/visualizations/atlas-play.html">
+<meta property="og:site_name" content="Made clear">
+<meta property="og:image" content="https://madeclear.ca/assets/brand/atlas-play-social-1200x630.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Atlas Play: how well do you know the world?">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://madeclear.ca/assets/brand/atlas-play-social-1200x630.png">
+<meta name="twitter:image:alt" content="Atlas Play: how well do you know the world?">
 <link rel="icon" href="../assets/brand/favicon.svg">
 <style>${light}${night}${css}</style>
 <div id="root"></div>

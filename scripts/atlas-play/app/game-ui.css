@@ -15,6 +15,15 @@ main{max-width:1500px}
 .site-mark small{font-size:.54em;transform:translateY(.38em);margin-right:.18em}
 @media(max-width:760px){.site-bar{padding:0 20px}}
 
+/* ---- Quit check ---- */
+.quit-dialog{width:min(420px,calc(100vw - 36px));padding:0;border:1px solid var(--line);border-radius:2px;background:var(--atlas-sheet);color:var(--ink)}
+.quit-dialog>div{padding:24px}
+/* rgb(), because build.mjs flips hex colours for dark mode and a backdrop must stay dark. */
+.quit-dialog::backdrop,.modal-backdrop{background:rgb(20 17 12 / .75)}
+.quit-dialog h2{font-family:Georgia,'Iowan Old Style',serif;font-weight:400;font-size:28px;line-height:1.2;margin:0 0 8px;color:var(--ink)}
+.quit-dialog p{font-size:16px;line-height:1.5;margin:0 0 20px;color:var(--muted)}
+.quit-actions{display:flex;flex-wrap:wrap;gap:10px}
+
 /* ---- Start screen ---- */
 .start{padding:28px 0 8px}
 .start-kicker{margin:0 0 10px;font-size:14px;letter-spacing:1.6px;text-transform:uppercase;color:var(--muted)}

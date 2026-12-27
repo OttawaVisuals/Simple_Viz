@@ -126,6 +126,8 @@ Refresh from this directory: `python scripts/fetch-languages.py`, then `node scr
 
 **Challenge links** (`lib/challenge.ts`). Daily and Classic runs are planned up front from a seed. The link holds the seed, settings, per-question scores and a fingerprint of the questions, all after the `#`. If the data or generator changes, the fingerprint no longer matches and the old link is refused. Survival and custom games have no link. Checked by `scripts/check-challenge.mjs`.
 
+**Link preview.** `node scripts/build-social-card.mjs` redraws `assets/brand/atlas-play-social-1200x630.png` with an installed Edge or Chrome; `build.mjs` adds the tags. The picture is the same for every link, because a challenge sits after the `#` and chat apps never see it.
+
 **Leaderboard** (`components/leaderboard.tsx`, `functions/api/atlas-scores.js`, `migrations/0002_atlas_scores.sql` in the repository root). Daily trail only, first run only, posted by choice. Names are three numbers turned into words by `lib/player-names.ts` (the default), or three initials. Rude initials are refused by a block list kept in the server function. The server recomputes the total and refuses scores the rules cannot produce, but cannot tell a real perfect score from a faked one. `scripts/check-leaderboard.mjs` runs the real function and migration on SQLite.
 
 To try it locally with the server, from the repository root: `wrangler pages dev . --d1 FEEDBACK_DB --binding FEEDBACK_HASH_KEY=local-test-only`, then run the migration on the local database.

@@ -7,9 +7,15 @@
 
 # Handover
 
+## Atlas Play link preview and quit check — 2026-12-27
+
+- User picked both from a ranked list; the passport of 89 countries is the next bigger idea, set aside for its own session.
+- Shared links now show `assets/brand/atlas-play-social-1200x630.png` (redraw with `scripts/atlas-play/scripts/build-social-card.mjs`). It cannot show a challenge's score, because that part of the link is never sent to a server.
+- Leaving a run with at least one answer asks "Quit this run?" (`components/quit-dialog.tsx`): the X, both logos, and opening another challenge link in the same tab. Closing the tab, refreshing and the browser's Back button do not ask.
+
 ## Atlas Play header links — 2026-12-27
 
-- User request: the atlasplay logo now opens the game's own start screen (it used to leave for Made clear). A thin bar above the header carries the site's `mc madeclear` wordmark, linking to `../index.html`. Clicking the logo during a run ends that run, the same as the X button.
+- User request: the atlasplay logo now opens the game's own start screen (it used to leave for Made clear). A thin bar above the header carries the site's `mc madeclear` wordmark, linking to `../index.html`.
 
 ## Atlas Play challenge links and daily leaderboard — 2026-12-27
 

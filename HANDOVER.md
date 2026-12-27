@@ -7,6 +7,10 @@
 
 # Handover
 
+## Atlas Play header links — 2026-12-27
+
+- User request: the atlasplay logo now opens the game's own start screen (it used to leave for Made clear). A thin bar above the header carries the site's `mc madeclear` wordmark, linking to `../index.html`. Clicking the logo during a run ends that run, the same as the X button.
+
 ## Atlas Play challenge links and daily leaderboard — 2026-12-27
 
 - User asked for both after the day streak. Published from main the same day. `migrations/0002_atlas_scores.sql` was run on the live D1 database on 2026-12-27 with wrangler; that database is spelled `madeclare-feedback`. Table verified empty, existing feedback unchanged.

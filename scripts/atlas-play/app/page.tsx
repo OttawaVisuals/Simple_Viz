@@ -6,7 +6,7 @@ import {CountryRanking} from "../components/city-ranking";
 import {questionTitle} from "../lib/presentation";
 import {dataUrl,borderLicenseUrl,visualDataUrl,referenceDataUrl,languageDataUrl} from "../assets";
 "use client";
-import {useEffect,useState,useRef} from "react";
+import {useEffect,useState,useRef,type MouseEvent} from "react";
 import {AnimatedNumber,useQuizMotion} from "../components/quiz-motion";
 import {ExtraRound,RevealDetails,RevealFigure,extraHelp,isExtra} from "../components/extra-rounds";
 import {Globe2,ArrowRight,ArrowDown,X,Check,GripVertical,MoveVertical,Layers3,BarChart3,ExternalLink,Activity,MapPin,ListOrdered,TrendingUp,SlidersHorizontal,Ratio,ScanSearch,Languages,Flag,Landmark,Building2,CalendarDays,Heart,Flame,Timer,Share2,Swords,RotateCcw,Home as HomeIcon,Minus} from "lucide-react";
@@ -113,6 +113,8 @@ export default function Home(){
  useEffect(()=>{if(!answered)return;const timer=setTimeout(()=>{const v=root.current?.querySelector<HTMLElement>(".verdict");if(!v)return;const box=v.getBoundingClientRect(),limit=window.innerHeight-90;if(box.bottom>limit||box.top<80)window.scrollBy({top:Math.min(box.top-90,box.bottom-limit),behavior:"instant"})},60);return()=>clearTimeout(timer)},[answered]);
  useQuizMotion(root,screen==="play"?round:null,answered,!!last?.result.correct,selection,order,screen==="done",motion);
 
+ /** The Atlas logo opens the start screen without reloading. Ctrl, Shift and middle clicks keep their usual meaning. */
+ function goToStart(e:MouseEvent){if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();setScreen("start");window.scrollTo({top:0,behavior:"instant"})}
  const meta=round&&data?roundSource(data,round):null,sorted=round?[...round.countries,...(round.target?[round.target]:[])].sort((a,b)=>Number(b[round.metric])-Number(a[round.metric])):[];
  const Icon=round?icons[round.type]:Globe2,correctIndex=round?.target&&round.type==="insert"?closestIndex(round):0;
  const correctCount=log.filter(e=>e.result.correct).length;
@@ -127,7 +129,8 @@ export default function Home(){
   try{await navigator.clipboard.writeText(text)}catch{const box=document.createElement("textarea");box.value=text;document.body.appendChild(box);box.select();try{document.execCommand("copy")}catch{}box.remove()}setCopied(kind)}
 
  return <div className={`app screen-${screen}`} ref={root} data-motion={motion?"on":"off"}>
- <header className="header"><a href="../index.html" className="brand" aria-label="Back to Made clear" title="Back to Made clear"><span className="brand-icon"><Globe2 size={25}/></span>atlas<span className="brand-light">play</span><span className="beta">BETA</span></a><div className="header-actions"><button className="text-button theme-toggle" onClick={()=>setDark(v=>!v)} aria-label="Toggle color theme">{dark?"Light":"Dark"}</button><button className="motion-toggle" aria-pressed={motion} onClick={toggleMotion}><Activity size={14}/><span>Motion {motion?"on":"off"}</span><i/></button><button className="text-button" onClick={()=>setSources(true)}>The data <ExternalLink size={14}/></button></div></header>
+ <div className="site-bar"><a href="../index.html" className="site-mark" aria-label="Made clear — home"><svg viewBox="0 0 58 28" aria-hidden="true"><text x="22" y="16">mc</text><path d="M1 22 C3 22 3 16 5 16 S7 26 9 26 S11 13 13 13 S15 23 17 23 S19 18 21 18 L57 18"/></svg><span aria-hidden="true">m<small>ade</small>c<small>lear</small></span></a></div>
+ <header className="header"><a href="atlas-play.html" className="brand" aria-label="Atlas Play start page" title="Atlas Play start page" onClick={goToStart}><span className="brand-icon"><Globe2 size={25}/></span>atlas<span className="brand-light">play</span><span className="beta">BETA</span></a><div className="header-actions"><button className="text-button theme-toggle" onClick={()=>setDark(v=>!v)} aria-label="Toggle color theme">{dark?"Light":"Dark"}</button><button className="motion-toggle" aria-pressed={motion} onClick={toggleMotion}><Activity size={14}/><span>Motion {motion?"on":"off"}</span><i/></button><button className="text-button" onClick={()=>setSources(true)}>The data <ExternalLink size={14}/></button></div></header>
  <main>
  {screen==="start"&&<section className="start" aria-label="Choose a game">
   <p className="start-kicker">A geography game</p>

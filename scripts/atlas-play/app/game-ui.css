@@ -4,6 +4,17 @@ main{max-width:1500px}
 .start,.play-screen,.done{max-width:900px;margin:0 auto}
 .app .header-actions .text-button,.motion-toggle{font-size:14px;min-height:44px}
 
+/* ---- Link back to Made clear, using the site's own wordmark ---- */
+.site-bar{max-width:1500px;margin:0 auto;padding:0 24px;border-bottom:1px solid var(--line)}
+.site-mark{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--ink);text-decoration:none}
+.site-mark:hover{color:var(--orange)}
+.site-mark svg{display:block;width:42px;height:20px;overflow:visible}
+.site-mark text{fill:currentColor;font:italic 16px Georgia,'Iowan Old Style',serif}
+.site-mark path{fill:none;stroke:var(--orange);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.site-mark span{display:flex;align-items:baseline;font:italic 18px/1 Georgia,'Iowan Old Style',serif}
+.site-mark small{font-size:.54em;transform:translateY(.38em);margin-right:.18em}
+@media(max-width:760px){.site-bar{padding:0 20px}}
+
 /* ---- Start screen ---- */
 .start{padding:28px 0 8px}
 .start-kicker{margin:0 0 10px;font-size:14px;letter-spacing:1.6px;text-transform:uppercase;color:var(--muted)}

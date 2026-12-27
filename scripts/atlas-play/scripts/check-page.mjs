@@ -46,9 +46,17 @@ try{
   await run(`press('Open passport');await until(()=>document.querySelectorAll('.passport-map path').length===89,'passport map')`);await fits(`the passport on ${name}`);
   assert.ok(await run(`const before=parseInt(one('.passport-count strong').textContent);press('Hunt for missing');await until(()=>one('.question-head h2'),'hunt question');await answerAll();return before>0`),'Correct answers stamped the passport');
   await run(`press('Menu');await until(()=>one('.start'),'menu');document.querySelectorAll('.mode-card')[1].click();await until(()=>one('.country-choice'),'question');one('.country-choice').click();await until(()=>one('.verdict'),'answer');one('.hud-quit').click();await until(()=>one('dialog'),'quit question');press('Quit run');await until(()=>one('.start'),'menu after quitting')`);
+  // Move the progress to an empty browser with a link, then open the same link again.
+  const saved=await run(`press('Open passport');await until(()=>one('.passport-count'),'passport');press('Save or move');await until(()=>one('.save-dialog[open]'),'save dialog');if(one('.save-dialog').scrollWidth>innerWidth)throw new Error('Save dialog too wide');return{link:one('.save-link').value,stamps:one('.passport-count').textContent,kept:JSON.stringify(Object.entries(localStorage).filter(([k])=>/passport|days|best|daily/.test(k)).sort())}`);
+  await run('localStorage.clear()');const hash=saved.link.slice(saved.link.indexOf('#'));
+  await open(hash);await fits(`a progress link on ${name}`);
+  const moved=await run(`press('Add my progress');await until(()=>one('.invite').textContent.includes('Your progress is here'),'progress added');const kept=JSON.stringify(Object.entries(localStorage).filter(([k])=>/passport|days|best|daily/.test(k)).sort());press('Open passport');await until(()=>one('.passport-count'),'passport');return{kept,stamps:one('.passport-count').textContent,hash:location.hash}`);
+  const same=text=>JSON.parse(text).map(([k,v])=>[k,JSON.parse(v)]);assert.deepEqual(same(moved.kept),same(saved.kept),'Progress changed on the way');assert.equal(moved.stamps,saved.stamps);assert.equal(moved.hash,'','The link is cleared from the address');
+  await open(hash);assert.ok(await run(`return one('.invite').textContent.includes('already have')`));
+  await open(hash.slice(0,-3));assert.ok(await run(`return one('.invite').textContent.includes('can’t be read')`));
   clean(`on ${name}`)
  }
  await open('#challenge=damaged');assert.ok(await run(`return one('.invite').textContent.includes('incomplete')`));
- console.log('PASS page: opens, plays all modes, hunt, passport and quit on phone and laptop sizes in both themes, with no script errors or sideways scrolling.');
+ console.log('PASS page: opens, plays all modes, hunt, passport, progress link and quit on phone and laptop sizes in both themes, with no script errors or sideways scrolling.');
 }catch(e){console.error('FAIL page test:',e.message);process.exitCode=1}
 finally{clearTimeout(deadline);socket?.close();child.kill();await Promise.race([new Promise(r=>child.once('exit',r)),sleep(3000)]);try{rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:200})}catch{}}

@@ -130,6 +130,8 @@ Refresh from this directory: `python scripts/fetch-languages.py`, then `node scr
 
 **Page test** (`scripts/check-page.mjs`). `npm run build` finishes by opening the built page in hidden Edge or Chrome and playing it at phone and laptop sizes, in about 20 seconds. The page file is written before the test runs, so a failed test means: do not publish it. Set `BROWSER` to a browser path if none is found. New question styles need a way to be answered in `answerAll`.
 
+**Progress links** (`lib/progress.ts`, `components/progress-link.tsx`). `#progress=` holds stamps, daily days, best scores and the latest daily run, ending in a check code so a cut link is refused. Adding one merges and never removes. Anything new that players would miss belongs in this format; raise `VERSION` if its layout changes and keep reading the old one.
+
 **Challenge links** (`lib/challenge.ts`). Daily and Classic runs are planned up front from a seed. The link holds the seed, settings, per-question scores and a fingerprint of the questions, all after the `#`. If the data or generator changes, the fingerprint no longer matches and the old link is refused. Survival and custom games have no link. Checked by `scripts/check-challenge.mjs`.
 
 **Link preview.** `node scripts/build-social-card.mjs` redraws `assets/brand/atlas-play-social-1200x630.png` with an installed Edge or Chrome; `build.mjs` adds the tags. The picture is the same for every link, because a challenge sits after the `#` and chat apps never see it.

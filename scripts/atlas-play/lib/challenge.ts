@@ -17,12 +17,19 @@ export const newSeed=()=>Array.from({length:8},()=>Math.floor(Math.random()*36).
 /** Short fingerprint of the questions themselves. If the data or generator changes later, an old link no longer matches and is refused rather than compared unfairly. */
 export function runPrint(rounds:Round[]):string{
  const text=JSON.stringify(rounds.map(r=>[r.type,r.metric,r.countries.map(c=>c.id),r.target?.id,r.city?.id,r.cities?.map(c=>c.id),r.options,r.choices?.map(c=>c.id),r.answer,r.language?.code,r.tolerance]));
- let h=0x811c9dc5;for(let i=0;i<text.length;i++)h=Math.imul(h^text.charCodeAt(i),16777619);return(h>>>0).toString(36)
+ return textPrint(text)
+}
+export function textPrint(text:string):string{let h=0x811c9dc5;for(let i=0;i<text.length;i++)h=Math.imul(h^text.charCodeAt(i),16777619);return(h>>>0).toString(36)}
+/** Ten answers as text: two digits of points and one letter for right, partly right or missed. */
+export const writeAnswers=(scores:number[],marks:Mark[])=>scores.map((n,i)=>n.toString(36).padStart(2,'0')+marks[i][0]).join('');
+export function readAnswers(text:string):{scores:number[];marks:Mark[]}|null{
+ if(!/^(?:[0-9a-z]{2}[fpm]){10}$/.test(text))return null;
+ const answers=text.match(/.{3}/g)!,scores=answers.map(a=>parseInt(a.slice(0,2),36)),marks=answers.map(a=>MARKS[a[2]]);
+ return scores.some((n,i)=>n>MAX_ANSWER||(marks[i]==='miss'&&n>0))?null:{scores,marks}
 }
 
 export function encodeChallenge(c:Challenge):string{
- const answers=c.scores.map((n,i)=>n.toString(36).padStart(2,'0')+c.marks[i][0]).join('');
- return[VERSION,c.kind[0],c.seed,c.difficulty[0],c.timed?'t':'u',answers,c.print].join('.')
+ return[VERSION,c.kind[0],c.seed,c.difficulty[0],c.timed?'t':'u',writeAnswers(c.scores,c.marks),c.print].join('.')
 }
 export const challengeUrl=(site:string,c:Challenge)=>`${site}#challenge=${encodeChallenge(c)}`;
 
@@ -31,8 +38,7 @@ export function readChallenge(hash:string):Challenge|'broken'|null{
  if(!hash.startsWith('#challenge='))return null;
  const m=hash.slice(11).match(/^1\.(?:(d)\.(\d{4}-\d{2}-\d{2})|(c)\.([a-z0-9]{8}))\.([emh])\.([tu])\.((?:[0-9a-z]{2}[fpm]){10})\.([a-z0-9]{1,7})$/);
  if(!m)return'broken';
- const answers=m[7].match(/.{3}/g)!,scores=answers.map(a=>parseInt(a.slice(0,2),36)),marks=answers.map(a=>MARKS[a[2]]);
- if(scores.some((n,i)=>n>MAX_ANSWER||(marks[i]==='miss'&&n>0)))return'broken';
+ const answers=readAnswers(m[7]);if(!answers)return'broken';
  const kind=m[1]?'daily':'classic';if(kind==='daily'&&(m[5]!=='m'||m[6]!=='u'))return'broken';
- return{kind,seed:m[2]??m[4],difficulty:LEVELS[m[5]],timed:m[6]==='t',scores,marks,print:m[8]}
+ return{kind,seed:m[2]??m[4],difficulty:LEVELS[m[5]],timed:m[6]==='t',...answers,print:m[8]}
 }

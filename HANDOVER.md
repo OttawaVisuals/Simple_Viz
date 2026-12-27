@@ -7,10 +7,17 @@
 
 # Handover
 
+## Atlas Play progress link — 2026-12-27
+
+- "Save or move my progress" on the passport screen makes a private `#progress=` link with stamps, daily days, best scores and the latest daily run. Opening it asks first, then merges: earliest stamp dates, all days, higher scores; nothing is removed. No account and nothing on the server.
+- The latest daily run was added beyond the original request, so the second device knows today's trail is done.
+- It is a copy, not a sync. Links opened inside a chat app's own browser save there, so the dialog says to use the browser you play in.
+- Validation: `scripts/check-progress.mjs` in `npm test`, and the page test moves progress to a cleared browser.
+
 ## Atlas Play link picture in Messenger — 2026-12-27
 
 - Messenger showed a challenge link with only "madeclear.ca", no title or picture. Likely cause: `og:url` and `canonical` used the `.html` address, which Cloudflare Pages redirects to the one without it, so Facebook's reader can loop. Both tags and the shared links now use `/visualizations/atlas-play`; `check-challenge.mjs` guards this. Older `.html` challenge links still open.
-- Not confirmed until a new link is sent in Messenger. `visualizations/egg-boiling-time.html` has the same mismatch and was left alone because it has other unfinished edits.
+- Result: the picture still did not show after this change. In the same chat, links to Wikipedia and the Made clear homepage showed none either, so the limit is most likely Messenger or that chat, not this site. The address change was kept because it is correct anyway. The picture has not yet been seen working in any chat app. `visualizations/egg-boiling-time.html` has the same mismatch and was left alone because it has other unfinished edits.
 
 ## Atlas Play missing-country runs and page test — 2026-12-27
 

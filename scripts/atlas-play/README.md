@@ -138,6 +138,8 @@ Refresh from this directory: `python scripts/fetch-languages.py`, then `node scr
 
 **First visit.** A browser with no saved play sees one Play button (Classic, easy). `atlas-met` is set after the first finished run or "See all game modes".
 
+**Start screen.** The three games come first. The leaderboard folds out under the daily trail and the settings under Classic. "More ways to play" holds region runs, strengths and the custom game. For returning players on phones the introduction is hidden, and on small phones (up to 360 wide, or a screen up to 700 tall) each game is one row without a description. All three games then fit on the full screen at 375 × 812, 375 × 667 and 320 × 568, even with a streak and a review showing; the page test checks this. A browser's own bars take some of that height. Add new modes under "More ways to play".
+
 **Phone layout.** While playing at 760px or narrower, the two top bars are hidden (✕ leaves the run) and the action bar stays at the bottom. "Check answer" exists only for pins and estimates (`needsCheck` in `app/page.tsx`); every other answer is checked as soon as it is chosen, so there the bar appears with "Next question". The page test fails if a button or slider ends up out of reach. Titles carry the question: `extraHelp` holds a line only where the title is not enough.
 
 **Outlines.** `python scripts/build-outlines.py` redraws `shape` for every country from Natural Earth's 1:50m map (public domain; the script names the file to put in `data/raw/`), including nearby islands and leaving out far-off territories. Run it after `add-countries.py`, which draws only rough outlines. Maps keep the coarser `worldPath`, because it matches `world.svg`.

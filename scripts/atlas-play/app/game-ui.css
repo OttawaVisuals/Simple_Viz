@@ -140,8 +140,20 @@ main{max-width:1500px}
 .mode-card.featured{border-color:var(--green);background:var(--atlas-sheet);box-shadow:inset 0 0 0 1px var(--green)}
 .mode-card:disabled{opacity:.55}
 /* Belongs to Classic: below the row of cards on a wide screen, between Classic and Survival on a phone. */
-.start-options{grid-column:1/-1;order:1;display:flex;flex-wrap:wrap;gap:10px 34px}
-.start-options .start-note{flex-basis:100%;margin:0}
+/* One line under each card it belongs to: the leaderboard under the daily trail, the settings under Classic. Opened, they take the full width. */
+.board-line,.game-settings{order:1;font-size:15px}
+.board-line{grid-column:1}
+.game-settings{grid-column:2}
+.board-line[open],.game-settings[open]{grid-column:1/-1}
+.board-line summary,.game-settings summary{cursor:pointer;color:var(--green);width:fit-content;min-height:44px;padding:10px 0;font-size:15px}
+.game-settings summary{color:var(--muted)}
+.game-settings summary span{color:var(--green)}
+.game-settings:not([open]) .when-open,.game-settings[open] .when-closed{display:none}
+.game-settings .pill-group{margin-bottom:12px}
+.more-ways summary small{font-size:14px;color:var(--muted);margin-left:12px}
+.more-ways section{border-top:1px solid var(--line);padding:18px 0 20px}
+.more-ways>section:first-of-type{border-top:0;padding-top:6px}
+.more-ways h2{font-family:Georgia,'Iowan Old Style',serif;font-weight:400;font-size:22px;line-height:1.2;margin:0 0 8px}
 .pill-group{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .pill-group>span{font-size:14px;color:var(--muted);margin-right:4px}
 .pill{display:inline-flex;align-items:center;gap:7px;background:transparent;border:1px solid var(--line);border-radius:999px;color:var(--ink);padding:8px 16px;min-height:44px;font-size:15px}
@@ -370,10 +382,19 @@ main{max-width:1500px}
  .play-screen .game-card:not(.is-correct):not(.is-revealed) .height-scale :is(.context-footnote,.context-sources){display:none}
  .play-screen .extra-country-grid.exception .shape{height:80px}
  .choice-subject{flex-direction:row;justify-content:center;gap:18px}
- .start-options{order:0;gap:10px;padding:2px 0 8px}
- .start-options .pill-group:first-child{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
- .start-options .pill-group:first-child>span{grid-column:1/-1;margin:0}
- .start-options .pill-group:first-child .pill{justify-content:center;padding:8px 4px;gap:5px}
+ .board-line,.game-settings{grid-column:1;order:0;margin:-6px 0}
+ .game-settings summary+.pill-group{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .game-settings summary+.pill-group>span{grid-column:1/-1;margin:0}
+ .game-settings summary+.pill-group .pill{justify-content:center;padding:8px 4px;gap:5px}
+ .more-ways summary small{display:block;margin:2px 0 0 14px}
+ /* Someone who has played before comes here to choose a game, so all three fit on one phone screen. */
+ .returning .start-kicker,.returning .start-sub{display:none}
+ .returning h1{font-size:clamp(19px,6vw,34px);white-space:nowrap;margin-bottom:8px} .returning h1:has(+.mode-cards){margin-bottom:16px}
+ .returning .day-streak{padding:12px 0;gap:6px 18px}
+ .returning .day-streak small{display:none}
+ .review-row.due{grid-template-columns:minmax(0,1fr) auto;padding-bottom:12px}
+ .review-row.due>strong,.review-row.due p span{display:none}
+ .mode-card span{font-size:15px}
  .play-screen .game-actions>span{display:none}
  .play-screen .game-actions .primary{width:100%}
 }
@@ -401,4 +422,21 @@ main{max-width:1500px}
 .play-screen .inline-rank-result strong{font-size:16px}
 .play-screen .language-count,.play-screen .language-result-row b{font-size:17px!important}
 
-@media(max-width:350px){.app .header{padding:0 14px}.app .brand{font-size:18px}}
+/* Small phones, narrow or short: each game becomes one row. The screen's own height is used, because the window's height changes while scrolling. */
+@media(max-width:360px),(max-width:760px) and (max-device-height:700px){
+ .screen-start:has(.returning) .header{height:56px}
+ .returning{padding-top:10px}
+ .returning h1,.returning h1:has(+.mode-cards){margin-bottom:6px}
+ .returning .day-streak{padding:8px 0}
+ .returning .day-streak:not(.at-risk) p{display:none} .returning .at-risk .day-strip{display:none} .returning .at-risk p{grid-column:2}
+ .returning .review-row.due{padding:0 0 8px}
+ .returning .mode-cards{gap:6px;margin-bottom:12px}
+ .returning .mode-card{padding:10px 12px;min-height:50px;grid-template-columns:auto auto minmax(0,1fr);align-items:center}
+ .returning .mode-card>svg{grid-row:1;align-self:center;margin:0}
+ .returning .mode-card strong{font-size:20px}
+ .returning .mode-card>span{display:none}
+ .returning .mode-card em svg{flex:none}
+ .returning .mode-card em{grid-column:3;justify-self:end;text-align:right;padding:0;margin:0}
+ .returning :is(.board-line,.game-settings){margin:-4px 0}
+}
+@media(max-width:350px){.app .header{padding:0 14px}.app .brand{font-size:18px}.app .brand-icon,.header-actions svg{display:none}.motion-toggle>span{white-space:nowrap}.start .day-strip{gap:4px}.start .day-streak{column-gap:14px}}

@@ -7,6 +7,16 @@
 
 # Handover
 
+## Atlas Play simpler start screen — 2026-12-27
+
+- All three games now fit on one 375 × 812 phone screen with a streak and a review showing. Before, the third game ended at 1,123 pixels, without a review.
+- Settings are one line under Classic ("Medium · no timer · Change"), and the leaderboard folds out under the daily trail.
+- Small phones (up to 360 wide, or a screen up to 700 tall) get one-row games. With a streak and a review showing, the last game ends at about 550 of 568 pixels on 320 × 568 and 540 of 667 on 375 × 667.
+- Limit: these are full screen heights. With browser bars showing, a 375 × 812 phone may need a short scroll to Survival, which ends at 804.
+- "More ways to play" groups region runs, strengths and the custom game. Nothing was removed.
+- Returning players on phones no longer see the introduction. First-time visitors see the same screen as before.
+- Validation: the page test fails if the last game slips below the first screen on a phone or laptop.
+
 ## Atlas Play one-region runs — 2026-12-27
 
 - "Play one region" on the start screen, and a button in the passport when a region is chosen, start ten questions that stay in Africa, the Americas, Asia, Europe or Oceania.

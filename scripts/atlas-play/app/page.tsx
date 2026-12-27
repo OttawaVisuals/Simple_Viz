@@ -203,7 +203,7 @@ export default function Home(){
  <div className="site-bar"><a href="../index.html" className="site-mark" aria-label="Made clear — home" onClick={goToSite}><svg viewBox="0 0 58 28" aria-hidden="true"><text x="22" y="16">mc</text><path d="M1 22 C3 22 3 16 5 16 S7 26 9 26 S11 13 13 13 S15 23 17 23 S19 18 21 18 L57 18"/></svg><span aria-hidden="true">m<small>ade</small>c<small>lear</small></span></a></div>
  <header className="header"><a href="atlas-play.html" className="brand" aria-label="Atlas Play start page" title="Atlas Play start page" onClick={goToStart}><span className="brand-icon"><Globe2 size={25}/></span>atlas<span className="brand-light">play</span><span className="beta">BETA</span></a><div className="header-actions"><button className="text-button theme-toggle" onClick={()=>setDark(v=>!v)} aria-label="Toggle color theme">{dark?"Light":"Dark"}</button><button className="motion-toggle" aria-pressed={motion} onClick={toggleMotion}><Activity size={14}/><span>Motion {motion?"on":"off"}</span><i/></button><button className="text-button" onClick={()=>setSources(true)}>The data <ExternalLink size={14}/></button></div></header>
  <main>
- {screen==="start"&&<section className="start" aria-label="Choose a game">
+ {screen==="start"&&<section className={`start ${newcomer?"":"returning"}`} aria-label="Choose a game">
   <p className="start-kicker">A geography game</p>
   <h1>How well do you know <em>the world?</em></h1>
   <p className="start-sub">Flags, capitals, borders, cities and real statistics for {data?.countries.length??89} countries. Ten questions a run. The closer your answer, the more you score.</p>
@@ -221,27 +221,29 @@ export default function Home(){
   <YesterdayResult today={day.key} posts={savedPosts()}/>
   {due.length>0&&reviewRow}
   <div className="mode-cards">
-   <button type="button" className="mode-card featured" disabled={!data} onClick={()=>start("daily")}><CalendarDays size={22} aria-hidden="true"/><strong>Daily trail</strong><span>{day.label}. The same ten questions for everyone.</span><em>{playedToday?`Played today · ${playedToday.points.toLocaleString("en-US")} pts. Replay for practice`:"Play today’s trail"} <ArrowRight size={15}/></em></button>
-   <button type="button" className="mode-card" disabled={!data} onClick={()=>start("classic")}><Globe2 size={22} aria-hidden="true"/><strong>Classic</strong><span>Ten mixed questions at the difficulty you pick.</span><em>{records.classic[difficulty]?`Best ${records.classic[difficulty].toLocaleString("en-US")} pts`:"Play"} <ArrowRight size={15}/></em></button>
-   <div className="start-options" role="group" aria-label="Settings for Classic">
-    <div className="pill-group" role="group" aria-label="Classic difficulty"><span>Classic difficulty</span>{(["easy","medium","hard"] as Difficulty[]).map(d=><button type="button" key={d} className="pill" aria-pressed={difficulty===d} onClick={()=>{setDifficulty(d);write("atlas-difficulty",d)}}>{d[0].toUpperCase()+d.slice(1)}<small>×{({easy:"1",medium:"1.5",hard:"2"})[d]}</small></button>)}</div>
+   <button type="button" className="mode-card featured" disabled={!data} onClick={()=>start("daily")}><CalendarDays size={22} aria-hidden="true"/><strong>Daily trail</strong><span>{day.label}. Same for everyone.</span><em>{playedToday?`${playedToday.points.toLocaleString("en-US")} pts today · Replay`:"Play today’s trail"} <ArrowRight size={15}/></em></button>
+   <details className="board-line" onToggle={e=>setBoardOpen(e.currentTarget.open)}><summary>Today’s leaderboard</summary>{boardOpen&&<Leaderboard key={day.key} day={day.key} label={day.label} entry={boardEntry(playedToday)}/>}</details>
+   <button type="button" className="mode-card" disabled={!data} onClick={()=>start("classic")}><Globe2 size={22} aria-hidden="true"/><strong>Classic</strong><span>Ten mixed questions.</span><em>{records.classic[difficulty]?`Best ${records.classic[difficulty].toLocaleString("en-US")} pts`:"Play"} <ArrowRight size={15}/></em></button>
+   <details className="game-settings"><summary>{difficulty[0].toUpperCase()+difficulty.slice(1)} · {timed?"speed bonus":"no timer"} · <span className="when-closed">Change</span><span className="when-open">Close</span></summary>
+    <div className="pill-group" role="group" aria-label="Difficulty"><span>Difficulty</span>{(["easy","medium","hard"] as Difficulty[]).map(d=><button type="button" key={d} className="pill" aria-pressed={difficulty===d} onClick={()=>{setDifficulty(d);write("atlas-difficulty",d)}}>{d[0].toUpperCase()+d.slice(1)}<small>×{({easy:"1",medium:"1.5",hard:"2"})[d]}</small></button>)}</div>
     <div className="pill-group" role="group" aria-label="Speed bonus"><span>Speed bonus</span><button type="button" className="pill" aria-pressed={timed} onClick={()=>{setTimed(v=>{write("atlas-timed",v?"off":"on");return !v})}}><Timer size={14} aria-hidden="true"/>{timed?"On":"Off"}</button></div>
     <p className="start-note">Difficulty also sets region runs, custom games, practice and country hunts. The daily trail is always medium, with no timer.</p>
-   </div>
-   <button type="button" className="mode-card" disabled={!data} onClick={()=>start("survival")}><Heart size={22} aria-hidden="true"/><strong>Survival</strong><span>Three lives, and harder questions as you go. Five right in a row wins a life back.</span><em>{records.survival?`Best ${records.survival.toLocaleString("en-US")} pts`:"Play"} <ArrowRight size={15}/></em></button>
+   </details>
+   <button type="button" className="mode-card" disabled={!data} onClick={()=>start("survival")}><Heart size={22} aria-hidden="true"/><strong>Survival</strong><span>Three lives. It gets harder.</span><em>{records.survival?`Best ${records.survival.toLocaleString("en-US")} pts`:"Play"} <ArrowRight size={15}/></em></button>
   </div>
   {!due.length&&reviewRow}
   {data&&<PassportRow countries={data.countries} passport={passport} onOpen={openPassport}/>}
-  {data&&<RegionPicker countries={data.countries} passport={passport} onPlay={playRegion}/>}
-  <details className="custom-game" onToggle={e=>setBoardOpen(e.currentTarget.open)}><summary>Today’s leaderboard</summary>{boardOpen&&<Leaderboard key={day.key} day={day.key} label={day.label} entry={boardEntry(playedToday)}/>}</details>
-  <Strengths skills={skills} onPractise={kind=>{drillKind.current=kind;start("drill")}}/>
-  <details className="custom-game"><summary>Custom game</summary>
+  <details className="custom-game more-ways"><summary>More ways to play<small>One region, practice, custom game</small></summary>
+   {data&&<RegionPicker countries={data.countries} passport={passport} onPlay={playRegion}/>}
+   <Strengths skills={skills} onPractise={kind=>{drillKind.current=kind;start("drill")}}/>
+   <section className="custom-section" aria-label="Custom game"><h2>Custom game</h2>
    <div className="custom-grid">
     <label>Measure<select aria-label="Measure" value={filter} onChange={e=>{const value=e.target.value as Metric|"all";setFilter(value);if(style!=="mixed"&&value!=="all"&&!availableTypes(value).includes(style))setStyle("mixed")}}><option value="all">All measures</option>{data&&Array.from(new Set(Object.values(data.metrics).map(m=>m.group??"World"))).map(group=><optgroup key={group} label={group}>{Object.entries(data.metrics).filter(([,m])=>(m.group??"World")===group).map(([key,m])=><option key={key} value={key}>{m.label}{m.coverage!==data.countries.length?` · ${m.coverage} countries`:""}</option>)}</optgroup>)}</select></label>
     <label>Question style<select aria-label="Question style" value={style} onChange={e=>{const value=e.target.value as Kind|"mixed";setStyle(value);if(value!=="mixed"&&filter!=="all"&&!availableTypes(filter).includes(value))setFilter("all")}}><option value="mixed">Mixed</option>{Object.entries(modeNames).map(([key,name])=><option key={key} value={key}>{name}</option>)}</select></label>
     <label>City pool<select aria-label="City population pool" value={cityMinimum} onChange={e=>setCityMinimum(Number(e.target.value))}><option value="1000000">1 million+ people</option><option value="100000">100,000+ people</option></select></label>
    </div>
    <button type="button" className="primary" disabled={!data} onClick={()=>start("practice")}>Start custom game <ArrowRight size={17}/></button>
+   </section>
   </details>
   </>}
   <QuizHelp/>

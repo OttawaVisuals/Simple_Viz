@@ -1,6 +1,6 @@
 import {languageMetadata,languageEntries} from "../lib/languages";
 import {PageFeedback,type FeedbackHandle} from "../components/page-feedback";
-import {QuizHelp} from "../components/quiz-help";import {DayStreak} from "../components/day-streak";import {parseDays,addDay,dayStreak} from "../lib/streak";import {PassportRow,PassportView,NewStamps} from "../components/passport";import {stampsFor,parsePassport,addStamps,type Passport} from "../lib/passport";import {SaveProgress,ProgressInvite} from "../components/progress-link";import {isEmpty,mergeProgress,progressUrl,readProgress,type Progress} from "../lib/progress";import {QuitDialog} from "../components/quit-dialog";import {Leaderboard,type LeaderboardEntry} from "../components/leaderboard";import {RUN_LENGTH,challengeUrl,readChallenge,runPrint,seedText,newSeed,sum,markOf,type Challenge,type Mark,type Run} from "../lib/challenge";
+import {QuizHelp} from "../components/quiz-help";import {DayStreak} from "../components/day-streak";import {parseDays,addDay,dayStreak} from "../lib/streak";import {PassportRow,PassportView,NewStamps} from "../components/passport";import {stampsFor,parsePassport,addStamps,type Passport} from "../lib/passport";import {SaveProgress,ProgressInvite} from "../components/progress-link";import {isEmpty,mergeProgress,progressUrl,readProgress,type Progress} from "../lib/progress";import {LIVES,WIN_BACK,livesAfter,winBackCount} from "../lib/survival";import {QuitDialog} from "../components/quit-dialog";import {Leaderboard,type LeaderboardEntry} from "../components/leaderboard";import {RUN_LENGTH,challengeUrl,readChallenge,runPrint,seedText,newSeed,sum,markOf,type Challenge,type Mark,type Run} from "../lib/challenge";
 import {questionReport} from "../lib/feedback-context";
 import {CountryRanking} from "../components/city-ranking";
 import {questionTitle} from "../lib/presentation";
@@ -17,7 +17,7 @@ type Mode="daily"|"classic"|"survival"|"practice"|"challenge"|"hunt";
 type Screen="start"|"play"|"done"|"passport";
 type LogEntry={title:string;summary:string;kind:Kind;result:Result;award:Award};
 type DailyRecord={date:string;points:number;correct:number;marks:string;scores?:number[]};
-const LIVES=3,SITE="https://madeclear.ca/visualizations/atlas-play";
+const SITE="https://madeclear.ca/visualizations/atlas-play";
 const modeLabels:Record<Mode,string>={daily:"Daily trail",classic:"Classic",survival:"Survival",practice:"Custom game",challenge:"Challenge",hunt:"Missing countries"};
 const read=(key:string)=>{try{return localStorage.getItem(key)}catch{return null}};
 const write=(key:string,value:string)=>{try{localStorage.setItem(key,value)}catch{}};
@@ -51,7 +51,7 @@ export default function Home(){
  const[screen,setScreen]=useState<Screen>("start"),[mode,setMode]=useState<Mode>("classic"),[difficulty,setDifficulty]=useState<Difficulty>(()=>(read("atlas-difficulty") as Difficulty)||"medium"),[timed,setTimed]=useState(()=>read("atlas-timed")==="on");
  const[filter,setFilter]=useState<Metric|"all">("all"),[style,setStyle]=useState<Kind|"mixed">("mixed"),[cityMinimum,setCityMinimum]=useState(1000000);
  // The run in progress.
- const[round,setRound]=useState<Round|null>(null),[number,setNumber]=useState(1),[points,setPoints]=useState(0),[streak,setStreak]=useState(0),[bestStreak,setBestStreak]=useState(0),[lives,setLives]=useState(LIVES),[log,setLog]=useState<LogEntry[]>([]);
+ const[round,setRound]=useState<Round|null>(null),[number,setNumber]=useState(1),[points,setPoints]=useState(0),[streak,setStreak]=useState(0),[bestStreak,setBestStreak]=useState(0),[lives,setLives]=useState(LIVES),[wonLife,setWonLife]=useState(false),[log,setLog]=useState<LogEntry[]>([]);
  const[selection,setSelection]=useState<number|null>(null),[order,setOrder]=useState<Country[]>([]),[extraAnswer,setExtraAnswer]=useState<ExtraAnswer>({}),[answered,setAnswered]=useState(false),[last,setLast]=useState<{result:Result;award:Award}|null>(null);
  const[records,setRecords]=useState<{daily:DailyRecord|null;classic:Record<Difficulty,number>;survival:number}>({daily:null,classic:{easy:0,medium:0,hard:0},survival:0}),[days,setDays]=useState<string[]>([]),[newBest,setNewBest]=useState(false),[copied,setCopied]=useState<""|"result"|"challenge">("");
  const day=today();
@@ -102,7 +102,7 @@ export default function Home(){
   if(run.current!.print!==c.print){setInvite("outdated");return}start(m,c)
  }
  function start(m:Mode,against:Challenge|null=null){
-  if(!data)return;queue.current=[];plan.current=[];run.current=null;setRival(against);setMode(m);setNumber(1);setPoints(0);setStreak(0);setBestStreak(0);setLives(LIVES);setLog([]);setNewBest(false);setCopied("");setFresh([]);setJustStamped([]);setMoved(null);
+  if(!data)return;queue.current=[];plan.current=[];run.current=null;setRival(against);setMode(m);setNumber(1);setPoints(0);setStreak(0);setBestStreak(0);setLives(LIVES);setWonLife(false);setLog([]);setNewBest(false);setCopied("");setFresh([]);setJustStamped([]);setMoved(null);
   if(m==="daily")trailDay.current=day.key;
   const seeded:Run|null=against??(m==="daily"?{kind:"daily",seed:day.key,difficulty:"medium",timed:false}:m==="classic"?{kind:"classic",seed:newSeed(),difficulty,timed}:null);
   if(seeded){planRun(m,{kind:seeded.kind,seed:seeded.seed,difficulty:seeded.difficulty,timed:seeded.timed});show(plan.current[0])}
@@ -119,7 +119,7 @@ export default function Home(){
   if(!round||answered||!ready)return;
   const result=scoreAnswer(round,selection,order,extraAnswer),award=awardPoints(result,level,streak,clock?(performance.now()-startedAt.current)/1000:undefined);
   setLast({result,award});setAnswered(true);setPoints(p=>p+award.total);const run=result.correct?streak+1:0;setStreak(run);setBestStreak(b=>Math.max(b,run));
-  if(mode==="survival"&&!result.correct)setLives(l=>l-1);
+  if(mode==="survival"){const left=livesAfter(lives,result.correct,run);setWonLife(left>lives);setLives(left)}
   const stamps=result.correct?stampsFor(round,quizIds).filter(id=>!passport[id]):[];setJustStamped(stamps);
   if(stamps.length){const kept=addStamps(passport,stamps,day.key);write("atlas-passport",JSON.stringify(kept));setPassport(kept);setFresh(f=>[...f,...stamps])}
   setLog(l=>[...l,{title:questionTitle(round),summary:answerSummary(round),kind:round.type,result,award}])
@@ -151,6 +151,8 @@ export default function Home(){
  const Icon=round?icons[round.type]:Globe2,correctIndex=round?.target&&round.type==="insert"?closestIndex(round):0;
  /** What the main button on the results screen starts. */
  const again:Mode=mode==="daily"||mode==="challenge"||(mode==="hunt"&&!!data?.countries.every(c=>passport[c.id]))?"classic":mode;
+ /** In Survival, correct answers so far towards winning back a life. */
+ const winBack=mode==="survival"?winBackCount(lives,streak):null;
  const correctCount=log.filter(e=>e.result.correct).length;
  const headline=!last?"":last.result.correct?(last.result.fraction>.999?["Spot on.","Right on the map.","Nailed it.","Exactly right."][number%4]:"Within range."):last.result.fraction>0?"Close.":"Not this time.";
  const shareText=()=>`Atlas Play · ${mode==="daily"?"Daily "+labelOf(trailDay.current):modeLabels[mode]}\n${points.toLocaleString("en-US")} pts · ${correctCount}/${log.length}${mode==="daily"&&dayStreak(days,day.key).current>1?` · day ${dayStreak(days,day.key).current} in a row`:""}\n${log.map(e=>({full:"🟩",part:"🟨",miss:"🟥"})[markOf(e.result)]).join("")}\n${SITE}`;
@@ -179,7 +181,7 @@ export default function Home(){
   <div className="mode-cards">
    <button type="button" className="mode-card featured" disabled={!data} onClick={()=>start("daily")}><CalendarDays size={22} aria-hidden="true"/><strong>Daily trail</strong><span>{day.label}. The same ten questions for everyone.</span><em>{playedToday?`Played today · ${playedToday.points.toLocaleString("en-US")} pts. Replay for practice`:"Play today’s trail"} <ArrowRight size={15}/></em></button>
    <button type="button" className="mode-card" disabled={!data} onClick={()=>start("classic")}><Globe2 size={22} aria-hidden="true"/><strong>Classic</strong><span>Ten mixed questions at the difficulty you pick.</span><em>{records.classic[difficulty]?`Best ${records.classic[difficulty].toLocaleString("en-US")} pts`:"Play"} <ArrowRight size={15}/></em></button>
-   <button type="button" className="mode-card" disabled={!data} onClick={()=>start("survival")}><Heart size={22} aria-hidden="true"/><strong>Survival</strong><span>Three lives. Questions get harder as you go.</span><em>{records.survival?`Best ${records.survival.toLocaleString("en-US")} pts`:"Play"} <ArrowRight size={15}/></em></button>
+   <button type="button" className="mode-card" disabled={!data} onClick={()=>start("survival")}><Heart size={22} aria-hidden="true"/><strong>Survival</strong><span>Three lives, and harder questions as you go. Five right in a row wins a life back.</span><em>{records.survival?`Best ${records.survival.toLocaleString("en-US")} pts`:"Play"} <ArrowRight size={15}/></em></button>
   </div>
   {data&&<PassportRow countries={data.countries} passport={passport} onOpen={openPassport}/>}
   <div className="start-options">
@@ -203,7 +205,7 @@ export default function Home(){
   <div className="hud" role="group" aria-label="Game status">
    <button type="button" className="hud-quit" aria-label="Quit to menu" title="Quit to menu" onClick={()=>leave(()=>setScreen("start"))}><X size={18}/></button>
    <div className="hud-mode"><strong>{modeLabels[mode]}</strong><span>{mode==="survival"?`Question ${number}`:`${number} of ${length}`} · {level[0].toUpperCase()+level.slice(1)}</span></div>
-   {mode==="survival"?<div className="hud-lives" role="img" aria-label={`${lives} of ${LIVES} lives left`}>{Array.from({length:LIVES},(_,i)=><Heart key={i} size={18} className={i<lives?"alive":"lost"}/>)}</div>
+   {mode==="survival"?<div className="hud-lives" role="img" aria-label={`${lives} of ${LIVES} lives left${winBack===null?"":`. ${winBack} of ${WIN_BACK} correct in a row to win one back`}`}>{Array.from({length:LIVES},(_,i)=><Heart key={i} size={18} className={`${i<lives?"alive":"lost"}${wonLife&&i===lives-1?" won":""}`}/>)}{winBack!==null&&<span>{winBack} of {WIN_BACK} to win back a life</span>}</div>
     :<div className="hud-dots" role="img" aria-label={`Question ${number} of ${length}. ${correctCount} correct so far.`}>{Array.from({length},(_,i)=><span key={i} className={log[i]?markOf(log[i].result):i===number-1?"current":""}/>)}</div>}
    <div className={`hud-streak ${streak>1?"on":""}`} aria-label={`Streak ${streak}`}><Flame size={16} aria-hidden="true"/>{streak}</div>
    <div className="hud-points" aria-label={`${points} points`}><AnimatedNumber value={points} motion={motion}/><small>pts</small></div>
@@ -221,7 +223,7 @@ export default function Home(){
   {answered&&last&&last.result.correct&&motion&&<div className="celebration" aria-hidden="true">{Array.from({length:16},(_,i)=><i className="confetti-piece" key={i} style={{background:["#d77c48","#b3cb7d","#42664d","#e9c47a"][i%4]}}/>)}</div>}
   {answered&&last&&<div className={`verdict ${markOf(last.result)}`} role="status">
    <div className="verdict-main"><span className="verdict-icon" aria-hidden="true">{last.result.correct?<Check size={20}/>:last.result.fraction>0?<Minus size={20}/>:<X size={20}/>}</span><strong>{headline}</strong><span className="verdict-points">+{last.award.total}<small>pts</small></span></div>
-   <p className="verdict-breakdown">{last.award.base} for the answer{last.award.streak?` · +${last.award.streak} streak`:""}{last.award.speed?` · +${last.award.speed} speed`:""}{mode==="survival"&&!last.result.correct?` · one life lost, ${lives} left`:""}</p>
+   <p className="verdict-breakdown">{last.award.base} for the answer{last.award.streak?` · +${last.award.streak} streak`:""}{last.award.speed?` · +${last.award.speed} speed`:""}{mode==="survival"&&!last.result.correct?` · one life lost, ${lives} left`:""}{wonLife&&<strong className="life-won"> · {WIN_BACK} in a row: you won back a life</strong>}</p>
    {justStamped.length>0&&<p className="verdict-stamp">New passport stamp{justStamped.length>1?"s":""}: <strong>{justStamped.map(id=>data!.countries.find(c=>c.id===id)!.name).join(", ")}</strong></p>}
    <p className="verdict-fact">{round.type==="insert"?`${round.target!.name} is closest to ${round.countries[correctIndex].name}. `:""}{explanation(round,extraAnswer)}</p>
    <RevealFigure round={round} answer={extraAnswer}/>

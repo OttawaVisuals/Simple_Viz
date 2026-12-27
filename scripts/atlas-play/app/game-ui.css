@@ -166,7 +166,11 @@ main{max-width:1500px}
 .hud-dots .full,.done-marks .full{background:var(--atlas-success)}
 .hud-dots .part,.done-marks .part{background:#c9963b}
 .hud-dots .miss,.done-marks .miss{background:var(--atlas-error)}
-.hud-lives{display:flex;gap:6px;justify-content:center}
+.hud-lives{display:flex;align-items:center;gap:6px;justify-content:center}
+.hud-lives span{margin-left:6px;font-size:14px;line-height:1.3;color:var(--muted);font-variant-numeric:tabular-nums}
+[data-motion=on] .hud-lives .won{animation:life-won .7s ease-out}
+@keyframes life-won{0%{transform:scale(.4)}55%{transform:scale(1.5)}100%{transform:scale(1)}}
+.life-won{color:var(--green);font-weight:600}
 .hud-lives .alive{color:var(--atlas-error);fill:var(--atlas-error)}
 .hud-lives .lost{color:var(--line)}
 .hud-streak{display:inline-flex;align-items:center;gap:4px;font-size:16px;font-variant-numeric:tabular-nums;color:var(--muted);opacity:.45}

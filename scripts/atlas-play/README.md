@@ -120,7 +120,7 @@ Refresh from this directory: `python scripts/fetch-languages.py`, then `node scr
 
 ## Game modes, scoring and the 89-country set (13 November 2026)
 
-**Modes.** Daily trail: ten questions seeded from the device's local date (`seededRandom('atlas-daily-'+date)`), medium, untimed; the first run of the day is the stored result. Classic: ten mixed questions at the chosen difficulty. Survival: three lives, easy for questions 1–4, medium for 5–9, hard after. Custom game keeps the measure, style and city-pool selectors. Every non-custom run opens with a population or land-area head-to-head.
+**Modes.** Daily trail: ten questions seeded from the device's local date (`seededRandom('atlas-daily-'+date)`), medium, untimed; the first run of the day is the stored result. Classic: ten mixed questions at the chosen difficulty. Survival: three lives, easy for questions 1–4, medium for 5–9, hard after; five correct in a row win back a life, up to three (`lib/survival.ts`). Custom game keeps the measure, style and city-pool selectors. Every non-custom run opens with a population or land-area head-to-head.
 
 **Day streak** (`lib/streak.ts`, `components/day-streak.tsx`). Finished daily trails are saved as local dates in `atlas-days`. One missed day is forgiven and adds nothing to the count; two in a row end the streak. A trail counts for the day it was started. Checked by `scripts/check-streak.mjs`.
 

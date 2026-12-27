@@ -7,6 +7,12 @@
 
 # Handover
 
+## Atlas Play win back a life — 2026-12-27
+
+- In Survival, five correct answers in a row since the last miss win back one life, up to three (`lib/survival.ts`). A counter beside the hearts shows progress and only appears when a life is missing.
+- Runs last longer, so older Survival best scores are easier to beat; they were kept. Survival has no leaderboard.
+- Validation: `scripts/check-survival.mjs` in `npm test`.
+
 ## Atlas Play progress link — 2026-12-27
 
 - "Save or move my progress" on the passport screen makes a private `#progress=` link with stamps, daily days, best scores and the latest daily run. Opening it asks first, then merges: earliest stamp dates, all days, higher scores; nothing is removed. No account and nothing on the server.
@@ -58,7 +64,7 @@
 - `components/day-streak.tsx` shows the count, a seven-day strip (filled = played, dashed = forgiven, outlined = today still open) and the next step. It sits above the mode cards and on the daily results screen, and is hidden until a first daily trail is finished. The copied daily result adds "day N in a row" from day 2.
 - Days are stored in `atlas-days` in localStorage, in that browser only. An existing `atlas-daily` record seeds the list. A trail finished after midnight now counts for the day it was started, for both the streak and the daily record.
 - Validation: `scripts/check-streak.mjs` (added to `npm test`) and all existing checks pass; a full daily run, copied text, light/dark and 375px checked in the browser. Published 2026-12-27.
-- Other ideas offered, not built: double or nothing, winning back a life in Survival.
+- Other ideas offered, not built: double or nothing.
 
 ## Printable paper kits for every equation page — 2026-11-20
 

@@ -16,8 +16,25 @@ export function mixedRound(data:Dataset,queue:Kind[],n:number,previous:Kind|unde
  if(n===1)return generateRound(data,rng()<.5?'population':'area',undefined,false,'compare',{difficulty,rng});
  return generateRound(data,'all',previous,false,nextType(queue,styles,previous,rng),{difficulty,rng,mixed:true})
 }
-/** Daily, Classic and challenge runs come from a seed, so the same ten questions can be replayed from a link. `old` rebuilds a Classic run from before the map question. */
-export function planRun(data:Dataset,r:Run,old=false):Round[]{
- const rng=seededRandom(seedText(r)),styles=old||(r.kind==='daily'&&r.seed<FIND_FROM)?stylesBefore():trailTypes('all'),queue:Kind[]=[],rounds:Round[]=[];
+/** How a seed becomes questions. A link doesn't say which was used, so an opened one is tried with each until its fingerprint matches. */
+export type Plan='now'|'before-map'|'first';
+export const PLANS:Plan[]=['now','before-map','first'];
+/** What a new player already knows something about. The statistics come from their second game on. */
+export const FIRST_STYLES:Kind[]=['compare','flag','capital','find'];
+/** Someone's first game: familiar styles, only population and land area to compare, and no country twice. */
+function firstRun(data:Dataset,r:Run):Round[]{
+ const rng=seededRandom(seedText(r)),queue:Kind[]=[],rounds:Round[]=[],used=new Set<string>();
+ const about=(q:Round)=>q.target?[q.target.id]:q.countries.map(c=>c.id);
+ while(rounds.length<RUN_LENGTH){
+  const type=rounds.length?nextType(queue,FIRST_STYLES,rounds.at(-1)!.type,rng):'compare';let q:Round,tries=0;
+  do q=generateRound(data,type!=='compare'?'all':rng()<.5?'population':'area',undefined,false,type,{difficulty:r.difficulty,rng});while(about(q).some(id=>used.has(id))&&++tries<40);
+  about(q).forEach(id=>used.add(id));rounds.push(q)
+ }
+ return rounds
+}
+/** Daily, Classic and challenge runs come from a seed, so the same ten questions can be replayed from a link. 'before-map' rebuilds a Classic run from before the map question. */
+export function planRun(data:Dataset,r:Run,plan:Plan='now'):Round[]{
+ if(plan==='first')return firstRun(data,r);
+ const rng=seededRandom(seedText(r)),styles=plan==='before-map'||(r.kind==='daily'&&r.seed<FIND_FROM)?stylesBefore():trailTypes('all'),queue:Kind[]=[],rounds:Round[]=[];
  for(let n=1;n<=RUN_LENGTH;n++)rounds.push(mixedRound(data,queue,n,rounds.at(-1)?.type,r.difficulty,rng,styles));return rounds
 }

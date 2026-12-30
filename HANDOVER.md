@@ -7,6 +7,13 @@
 
 # Handover
 
+## Atlas Play easier first game — 2026-12-30
+
+- A new player's first game asks only flags, capitals, "Find the country" and two-country questions about population or land area. No country comes up twice. All styles return from the second game, including "Light up more", which can ask estimates.
+- "Challenge a friend" works after a first game: the link leads to the same ten questions.
+- Slider numbers match the slider's steps: "5.0 / 10" instead of "5.000 / 10", with plain ends such as "0 / 10". Source values keep their published digits.
+- Validation: `check-first.mjs` (400 first games, 40 links, every slider), all other checks, and the page test plays a first game and opens its challenge link.
+
 ## Atlas Play first question and lit map — 2026-12-30
 
 - **First visit** opens on question one, on easy, instead of a page with a Play button. "See all game modes" is under the question.

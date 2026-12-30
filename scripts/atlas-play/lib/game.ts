@@ -41,6 +41,12 @@ export function formatValue(v:number,m:Metric):string{
  if(m==='heightMale'||m==='heightFemale')return n(1)+' cm';if(m.includes('Traffic'))return n(1)+' GB / person';
  if(m==='calories')return n(0)+' kcal / day';if(m==='alcohol')return n(1)+' L / adult';if(m==='patents')return n(1)+' / million';if(m==='cattle')return n(2)+' cattle / person';return n(1)
 }
+const sliderDigits:Partial<Record<Metric,number>>={happiness:1,hdi:2,forest:0,renewable:0,internet:0};
+/** A slider's value, no finer than its steps. `end` is for the two ends of the scale, without spare zeros. `formatValue` itself must keep its digits: it decides which questions are too close to ask, and old links depend on that. */
+export function formatEstimate(v:number,m:Metric,end=false):string{
+ const digits=sliderDigits[m],text=formatValue(v,m);
+ return end?text.replace(/[\d,.]+/,numericFormats[0].format(v)):digits===undefined?text:text.replace(/[\d,.]+/,numericFormats[digits].format(v))
+}
 export function separate(a:Country,b:Country,m:Metric){
  const x=a[m],y=b[m];if(x==null||y==null||!Number.isFinite(x)||!Number.isFinite(y)||x===y||formatValue(x,m)===formatValue(y,m))return false;
  if(m==='doctorates')return Math.abs(x-y)>=.1-1e-9&&a.doctorateLow!=null&&a.doctorateHigh!=null&&b.doctorateLow!=null&&b.doctorateHigh!=null&&(a.doctorateLow>b.doctorateHigh||b.doctorateLow>a.doctorateHigh);
@@ -248,7 +254,7 @@ export function explanation(r:Round,a:ExtraAnswer){
  if(r.type==='topfive'){const cs=[...r.cities!].sort((a,b)=>b.population-a.population);return `Correct order: ${cs.map(c=>c.name).join(', ')}. ${cs[0].name} has about ${(cs[0].population/cs[cs.length-1].population).toFixed(1)} times ${cs[cs.length-1].name}’s population. These are UN-defined urban areas in 2025.`}
  if(r.type==='exception')return `${r.countries[r.answer!].name} does not share a land border with ${r.target!.name}. The other three do.`;
  if(r.type==='pin')return `${r.city!.name}, ${r.city!.countryName}: your pin was ${Math.round(pinDistance(r,a.pin!))} km from the UN population-weighted urban centroid. Within ${r.tolerance??100} km counts as correct.`;
- if(r.type==='estimate')return `${r.countries[0].name}: ${formatValue(Number(r.countries[0][r.metric]),r.metric)}. Your estimate: ${formatValue(a.estimate!,r.metric)}.`;
+ if(r.type==='estimate')return `${r.countries[0].name}: ${formatValue(Number(r.countries[0][r.metric]),r.metric)}. Your estimate: ${formatEstimate(a.estimate!,r.metric)}.`;
  if(r.type==='history'){const cs=[...r.countries].sort((a,b)=>growth(b)-growth(a));return `${cs[0].name}: ${growth(cs[0]).toFixed(1)}% growth; ${cs[1].name}: ${growth(cs[1]).toFixed(1)}%. A difference of ${(growth(cs[0])-growth(cs[1])).toFixed(1)} percentage points from 2000 to 2023.`}
  const cs=[...r.countries,...(r.target?[r.target]:[])].sort((a,b)=>Number(b[r.metric])-Number(a[r.metric])),high=cs[0],low=cs.at(-1)!;
  if(r.type==='gap')return `${r.countries[0].name} has ${(Number(r.countries[0][r.metric])/Number(r.countries[1][r.metric])).toFixed(2)} times ${r.countries[1].name}’s value. ${r.options![r.answer!]}× was the closest offered ratio.`;

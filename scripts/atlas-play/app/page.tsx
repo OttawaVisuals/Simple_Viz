@@ -1,6 +1,6 @@
 import {languageMetadata,languageEntries} from "../lib/languages";
 import {PageFeedback,type FeedbackHandle} from "../components/page-feedback";
-import {QuizHelp} from "../components/quiz-help";import {DayStreak} from "../components/day-streak";import {parseDays,addDay,dayStreak} from "../lib/streak";import {HomeMap,LitMap,PassportView,NewStamps} from "../components/passport";import {stampsFor,parsePassport,addStamps,type Passport} from "../lib/passport";import {SaveProgress,ProgressInvite} from "../components/progress-link";import {isEmpty,mergeProgress,progressUrl,readProgress,type Progress} from "../lib/progress";import {LIVES,WIN_BACK,livesAfter,winBackCount} from "../lib/survival";import {Strengths} from "../components/strengths";import {addAnswer,drillRounds,parseSkills,type Skills} from "../lib/skills";import {addMiss,addReview,dueReviews,isWaiting,loadRound,parseReviews,reorder,type Review} from "../lib/review";import {mixedRound,nextType,planRun} from "../lib/plan";import {ReviewRow} from "../components/review";import {regionRounds} from "../lib/regions";import {RegionPicker} from "../components/region-picker";import {QuitDialog} from "../components/quit-dialog";import {badges,newBadges} from "../lib/badges";import {BadgeNews} from "../components/badges";import {YesterdayResult} from "../components/week-board";import {Leaderboard,savedPosts,type LeaderboardEntry} from "../components/leaderboard";import {RUN_LENGTH,challengeUrl,readChallenge,runPrint,seedText,newSeed,sum,markOf,type Challenge,type Mark,type Run} from "../lib/challenge";
+import {QuizHelp} from "../components/quiz-help";import {DayStreak} from "../components/day-streak";import {parseDays,addDay,dayStreak} from "../lib/streak";import {HomeMap,LitMap,PassportView,NewStamps} from "../components/passport";import {stampsFor,parsePassport,addStamps,type Passport} from "../lib/passport";import {SaveProgress,ProgressInvite} from "../components/progress-link";import {isEmpty,mergeProgress,progressUrl,readProgress,type Progress} from "../lib/progress";import {LIVES,WIN_BACK,livesAfter,winBackCount} from "../lib/survival";import {Strengths} from "../components/strengths";import {addAnswer,drillRounds,parseSkills,type Skills} from "../lib/skills";import {addMiss,addReview,dueReviews,isWaiting,loadRound,parseReviews,reorder,type Review} from "../lib/review";import {PLANS,mixedRound,nextType,planRun,type Plan} from "../lib/plan";import {ReviewRow} from "../components/review";import {regionRounds} from "../lib/regions";import {RegionPicker} from "../components/region-picker";import {QuitDialog} from "../components/quit-dialog";import {badges,newBadges} from "../lib/badges";import {BadgeNews} from "../components/badges";import {YesterdayResult} from "../components/week-board";import {Leaderboard,savedPosts,type LeaderboardEntry} from "../components/leaderboard";import {RUN_LENGTH,challengeUrl,readChallenge,runPrint,seedText,newSeed,sum,markOf,type Challenge,type Mark,type Run} from "../lib/challenge";
 import {questionReport} from "../lib/feedback-context";
 import {CountryRanking} from "../components/city-ranking";
 import {questionTitle} from "../lib/presentation";
@@ -106,18 +106,17 @@ export default function Home(){
   return mixedRound(data!,queue.current,n,previous,level,rng)
  }
  function show(r:Round){setRound(r);setOrder(r.countries);setExtraAnswer({});setSelection(null);setAnswered(false);setLast(null);startedAt.current=performance.now()}
- /** Challenge links sent before the map question existed are rebuilt with the older styles. */
- function planSeeded(r:Run,old=false){run.current={...r,print:""};plan.current=planRun(data!,r,old);run.current.print=runPrint(plan.current)}
+ function planSeeded(r:Run,how:Plan="now"){run.current={...r,print:""};plan.current=planRun(data!,r,how);run.current.print=runPrint(plan.current)}
  function accept(c:Challenge){
-  if(!data)return;const m:Mode=c.kind==="daily"&&c.seed===day.key?"daily":"challenge";planSeeded(c);const old=run.current!.print!==c.print;if(old)planSeeded(c,true);
-  if(run.current!.print!==c.print){setInvite("outdated");return}start(m,c,difficulty,old)
+  if(!data)return;const m:Mode=c.kind==="daily"&&c.seed===day.key?"daily":"challenge";const how=PLANS.find(p=>{planSeeded(c,p);return run.current!.print===c.print});
+  if(!how){setInvite("outdated");return}start(m,c,difficulty,how)
  }
- function start(m:Mode,against:Challenge|null=null,level:Difficulty=difficulty,old=false){
+ function start(m:Mode,against:Challenge|null=null,level:Difficulty=difficulty,how:Plan=m==="classic"&&newcomer?"first":"now"){
   if(!data)return;const missed=log.filter(e=>!e.result.correct);if((m==="retry"&&!missed.length)||(m==="review"&&!due.length))return;
   queue.current=[];plan.current=[];run.current=null;setRival(against);setMode(m);setNumber(1);setPoints(0);setStreak(0);setBestStreak(0);setLives(LIVES);setWonLife(false);setLog([]);setNewBest(false);setCopied(false);setFirstRun(false);setFresh([]);setJustStamped([]);setMoved(null);
   if(m==="daily")trailDay.current=day.key;
   const seeded:Run|null=against??(m==="daily"?{kind:"daily",seed:day.key,difficulty:"medium",timed:false}:m==="classic"?{kind:"classic",seed:newSeed(),difficulty:level,timed}:null);
-  if(seeded){planSeeded({kind:seeded.kind,seed:seeded.seed,difficulty:seeded.difficulty,timed:seeded.timed},old);show(plan.current[0])}
+  if(seeded){planSeeded({kind:seeded.kind,seed:seeded.seed,difficulty:seeded.difficulty,timed:seeded.timed},how);show(plan.current[0])}
   else if(m==="hunt"){
    // One question for each of up to ten countries that have no stamp yet.
    let previous:Kind|undefined;plan.current=shuffle(data.countries.filter(c=>!passport[c.id])).slice(0,RUN_LENGTH).map(c=>{const r=roundAbout(data,c.id,previous,{difficulty});previous=r.type;return r});

@@ -17,7 +17,7 @@ Commit source changes and the generated HTML together. Data download links use i
 
 The printed-atlas theme lives in `app/atlas-theme.css`, layered after the original layout styles by `build.mjs`. It uses parchment, sepia outlines, terracotta actions and flat rules instead of elevated panels. Explicit dark-mode tokens in the bundler retain the dark blue background, warm ink and distinct answer feedback. Question logic and source data are independent of this theme.
 
-`components/quiz-help.tsx` provides collapsed instructions for the game modes and all thirteen styles. “Report this question” uses `lib/feedback-context.ts` to freeze the displayed question, entity IDs, settings and player input when clicked; changing rounds does not change a pending report. Reports use the same private feedback endpoint and daily per-page update behaviour. Footer links include About, Contact, Feedback and the implementation-based privacy note at `about.html#feedback-privacy`.
+`components/quiz-help.tsx` provides collapsed instructions for the game modes and all fourteen styles. “Report this question” uses `lib/feedback-context.ts` to freeze the displayed question, entity IDs, settings and player input when clicked; changing rounds does not change a pending report. Reports use the same private feedback endpoint and daily per-page update behaviour. Footer links include About, Contact, Feedback and the implementation-based privacy note at `about.html#feedback-privacy`.
 
 Answer maps fit the actual country outlines or city points. City pinning supports up to 64× zoom, mouse wheel, touch pinch, dragging, a zoom slider and keyboard controls; these controls never reveal the correct location before submission. Full question headings include the measure and subject. Laptop layouts use a compact intro, four controls in one row, shorter cards and sticky answer actions. Mobile controls keep their stacked layout. City ranking uses a three-city podium: first place is the largest population, second the middle, third the smallest. Drag cards onto positions or select a city and tap a position; dragging between occupied positions swaps them. Submission requires three unique valid cities. Feedback and populations appear directly on the podium. Country rankings across all 21 measures use the same three-place podium, with country flags and outlines. First place means the highest numerical value, followed by middle and lowest. Country and city podiums share drag, swap and tap/keyboard controls. After submission, each position shows correctness, true rank and source value; the podium scrolls into view. Insertion rounds use a floating country card and highlighted gap targets.
 
@@ -26,7 +26,7 @@ Country coverage is 89 selected countries; city coverage is worldwide. Difficult
 ---
 
 # Atlas Play
-A geography game with thirteen question styles, 21 numerical measures, graded scoring, three game modes and worldwide city questions. See "Game modes, scoring and the 89-country set" at the end for the 13 Nov 2026 changes; where older sections below disagree, that section wins.
+A geography game with fourteen question styles, 21 numerical measures, graded scoring, three game modes and worldwide city questions. See "Game modes, scoring and the 89-country set" at the end for the 13 Nov 2026 changes; where older sections below disagree, that section wins.
 
 ## Run and check
 - Start: `npm run dev`
@@ -130,7 +130,7 @@ Refresh from this directory: `python scripts/fetch-languages.py`, then `node scr
 
 **Country pages** (`lib/facts.ts`, `components/country-page.tsx`) open from stamped countries in the passport and use only the quiz data. "Stands out for" is limited to neutral measures. Capitals the quiz never asks about are written out in `lib/facts.ts`.
 
-**One region** (`lib/regions.ts`, `components/region-picker.tsx`). `regionData` is the normal data cut down to one region's quiz countries and their cities, so the usual generator, wrong answers included, stays inside it. `regionRounds` plans ten different questions; every second one is about a country without a stamp, while there are any. "Closest value" is left out because preparing it for a region can take half a second on a laptop. Oceania has four quiz countries and uses seven styles. Runs have no best score and can't be sent as a challenge. Checked by `scripts/check-regions.mjs`.
+**One region** (`lib/regions.ts`, `components/region-picker.tsx`). `regionData` is the normal data cut down to one region's quiz countries and their cities, so the usual generator, wrong answers included, stays inside it. `regionRounds` plans ten different questions; every second one is about a country without a stamp, while there are any. "Closest value" is left out because preparing it for a region can take half a second on a laptop. Oceania has four quiz countries and uses eight styles. Runs have no best score and can't be sent as a challenge. Checked by `scripts/check-regions.mjs`.
 
 **Review** (`lib/review.ts`, `components/review.tsx`). A question missed in any mode is added to `atlas-review` and comes back after 1, 3 and 7 days, counted from the day it was last answered. Three right answers in a row clear it; a miss starts it over. Second tries don't touch the schedule, and reviews don't touch best scores, streaks or strengths. Questions are saved as ids and rebuilt from the current data, so one whose country or city is gone is dropped. Answers are put in a new order each time. The list holds 60 questions and is not in the progress link. Checked by `scripts/check-review.mjs`.
 
@@ -140,7 +140,7 @@ Refresh from this directory: `python scripts/fetch-languages.py`, then `node scr
 
 **Start screen.** The three games come first. The leaderboard folds out under the daily trail and the settings under Classic. "More ways to play" holds region runs, strengths and the custom game. For returning players on phones the introduction is hidden, and on small phones (up to 360 wide, or a screen up to 700 tall) each game is one row without a description. All three games then fit on the full screen at 375 × 812, 375 × 667 and 320 × 568, even with a streak and a review showing; the page test checks this. A browser's own bars take some of that height. Add new modes under "More ways to play".
 
-**Phone layout.** While playing at 760px or narrower, the two top bars are hidden (✕ leaves the run) and the action bar stays at the bottom. "Check answer" exists only for pins and estimates (`needsCheck` in `app/page.tsx`); every other answer is checked as soon as it is chosen, so there the bar appears with "Next question". The page test fails if a button or slider ends up out of reach. Titles carry the question: `extraHelp` holds a line only where the title is not enough.
+**Phone layout.** While playing at 760px or narrower, the two top bars are hidden (✕ leaves the run) and the action bar stays at the bottom. "Check answer" exists only for both map questions and estimates (`needsCheck` in `app/page.tsx`); every other answer is checked as soon as it is chosen, so there the bar appears with "Next question". The page test fails if a button or slider ends up out of reach. Titles carry the question: `extraHelp` holds a line only where the title is not enough.
 
 **Outlines.** `python scripts/build-outlines.py` redraws `shape` for every country from Natural Earth's 1:50m map (public domain; the script names the file to put in `data/raw/`), including nearby islands and leaving out far-off territories. Run it after `add-countries.py`, which draws only rough outlines. Maps keep the coarser `worldPath`, because it matches `world.svg`.
 
@@ -148,9 +148,13 @@ Refresh from this directory: `python scripts/fetch-languages.py`, then `node scr
 
 **Missing-country runs** use `roundAbout` in `lib/game.ts`, which builds a question whose right answer stamps one chosen country.
 
-**Page test** (`scripts/check-page.mjs`). `npm run build` finishes by opening the built page in hidden Edge or Chrome and playing it at phone and laptop sizes side by side, in about 40 seconds. The page file is written before the test runs, so a failed test means: do not publish it. Set `BROWSER` to a browser path if none is found. New question styles need a way to be answered in `answerAll`.
+**Page test** (`scripts/check-page.mjs`). `npm run build` finishes by opening the built page in hidden Edge or Chrome and playing it at phone and laptop sizes, in four browsers side by side, in about 40 seconds. The page file is written before the test runs, so a failed test means: do not publish it. Set `BROWSER` to a browser path if none is found. New question styles need a way to be answered in `answerAll`.
 
 **Progress links** (`lib/progress.ts`, `components/progress-link.tsx`). `#progress=` holds stamps, daily days, best scores and the latest daily run, ending in a check code so a cut link is refused. Adding one merges and never removes. Anything new that players would miss belongs in this format; raise `VERSION` if its layout changes and keep reading the old one.
+
+**Find the country** (`lib/find-country.ts`). `countryDistance` measures from the pin to `worldPath`, 0 inside, and treats the map's left and right edges as joined. `worldPath` holds a cut-out for Lesotho inside South Africa. Tolerance is 50 km, or 150 km under 120,000 km². The map is Natural Earth 1:110m, so borders are approximate. Checked by `scripts/check-find.mjs`.
+
+**Seeded runs** (`lib/plan.ts`). Adding a style changes every seeded run, so `FIND_FROM` keeps daily trails before 31 December 2026 on the older styles, and Classic links that do not match are tried once more with `stylesBefore()`. `check-find.mjs` holds fingerprints of those older runs. If a later style is added, follow the same pattern.
 
 **Challenge links** (`lib/challenge.ts`). Daily and Classic runs are planned up front from a seed. The link holds the seed, settings, per-question scores and a fingerprint of the questions, all after the `#`. If the data or generator changes, the fingerprint no longer matches and the old link is refused. Survival and custom games have no link. Checked by `scripts/check-challenge.mjs`.
 

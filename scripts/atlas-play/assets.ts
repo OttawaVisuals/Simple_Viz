@@ -6,6 +6,8 @@ import {unpackCities} from './lib/city-pack.js';
 import world from './public/world.svg';
 import borderLicense from './public/data/border-license.txt';
 /** One copy of the world map serves the page background, through a CSS variable, and every map. */
+/** Every country's border on the world map as one path, including countries that are not in the quiz. */
+export const worldBorders=[...world.matchAll(/ d="([^"]+)"/g)].map(m=>m[1]).join('');
 export const worldUrl=URL.createObjectURL(new Blob([world],{type:'image/svg+xml'}));
 document.documentElement.style.setProperty('--atlas-world',`url("${worldUrl}")`);
 const{packedCities,...data}=packed;

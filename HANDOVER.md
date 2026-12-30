@@ -7,6 +7,17 @@
 
 # Handover
 
+## Atlas Play "Find the country" — 2026-12-28
+
+- New fourteenth style: a country is named and the player taps it on the world map. It is in every mode, review, region runs, hunts and practice.
+- Inside the country or within 50 km is correct (150 km for countries under 120,000 km²). A near miss earns up to half, falling to nothing 1,000 km further out.
+- The first tap zooms in four times, because at phone size the United Kingdom is about 7 pixels wide on the whole map. A second tap moves the pin.
+- After answering, the country lights up. Zoom controls now disappear at that point for both map styles, so the map and the result fit on one phone screen.
+- Old Classic links and daily trails up to 30 December keep their original questions. The new style enters the daily trail on 31 December 2026, so publishing cannot change a trail people have already played. If it is published later than 30 December, move `FIND_FROM` first.
+- South Africa's shape on the world map now has Lesotho cut out.
+- Limit: the map is small-scale (1:110m), so borders are simplified and small islands may be missing.
+- Validation: `check-find.mjs` covers all 89 countries, distances, both map edges and twelve recorded older runs. The page test plays the style, and now runs in four browsers and cleans up after a timeout.
+
 ## Atlas Play simpler start screen — 2026-12-27
 
 - All three games now fit on one 375 × 812 phone screen with a streak and a review showing. Before, the third game ended at 1,123 pixels, without a review.

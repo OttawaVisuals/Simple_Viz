@@ -14,7 +14,7 @@ export function regionData(data:Dataset,region:string):Dataset{
  * Oceania has four quiz countries, too few to compare, rank or find neighbours. */
 export function regionStyles(data:Dataset,region:string):Kind[]{
  const all=(Object.keys(modeNames) as Kind[]).filter(k=>k!=='insert');
- return regionData(data,region).countries.length>=10?all:all.filter(k=>['gap','pin','estimate','history','flag','capital','whereis'].includes(k))
+ return regionData(data,region).countries.length>=10?all:all.filter(k=>['gap','pin','estimate','history','flag','capital','whereis','find'].includes(k))
 }
 /** `count` different questions about one region. Every second one is about a country without a stamp, while there are any, so a run helps to finish the badge. */
 export function regionRounds(data:Dataset,region:string,passport:Passport,difficulty:Difficulty,count=10,rng:Random=Math.random):Round[]{

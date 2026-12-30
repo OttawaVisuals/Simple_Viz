@@ -35,7 +35,7 @@ console.log('PASS',checked,'rounds: all21measures, base9styles + language checks
 
 // ---- 13 Nov 2026: wider country set, fair ratio options, new styles, graded scoring ----
 assert.equal(data.countries.length,89);const regions={};for(const x of data.countries)regions[x.region]=(regions[x.region]||0)+1;assert.ok(regions.Europe/89<.35&&regions.Africa>=15&&regions.Asia>=20);
-assert.equal(Object.keys(modeNames).length,13);assert.equal(trailTypes('all').length,12);assert.ok(!trailTypes('all').includes('history'));
+assert.equal(Object.keys(modeNames).length,14);assert.equal(trailTypes('all').length,13);assert.ok(!trailTypes('all').includes('history'));
 for(const m of Object.keys(data.metrics))assert.ok(metricWeights[m]>0,m);
 // Ratio questions: the right answer must not sit in a predictable place among the four options.
 const places={};for(let i=0;i<400;i++){const r=generateRound(data,'all',undefined,false,'gap',{difficulty:'medium'}),sorted=[...r.options].sort((a,b)=>a-b),k=sorted.indexOf(r.options[r.answer]);places[k]=(places[k]||0)+1;assert.equal(new Set(r.options).size,4)}

@@ -1,3 +1,4 @@
+import {withThe} from './game.ts';
 import type {Metric,Round} from './game';
 export type MapView=[number,number,number,number];
 export function clampView(x:number,y:number,width:number):MapView{
@@ -21,6 +22,7 @@ export function questionTitle(r:Round):string{
  case 'capital':return `What is the capital of ${r.target!.name}?`;
  case 'whereis':return `Which country is ${r.city!.name} in?`;
  case 'topfive':return 'Rank 3 cities by population.';
+ case 'find':return `Where is ${withThe(r.target!)}?`;
  case 'pin':return `Where is ${r.city!.name}, ${r.city!.countryName}?`;
  case 'exception':return `Which country does NOT border ${r.target!.name}?`;
  case 'history':return 'Whose population grew more between 2000 and 2023?';

@@ -412,6 +412,12 @@ main{max-width:1500px}
 .play-screen .pin-game .map-controls{order:3;justify-content:center}
 .play-screen .pin-game .map-keyboard-help{order:4;text-align:center}
 .play-screen .pin-game>p{order:5;margin:0;text-align:center}
+.play-screen .pin-game>p{align-self:center}
+.play-screen .play-area:is(.round-find,.round-pin){min-height:0;padding-bottom:10px}
+.find-borders{fill:none;stroke:var(--atlas-map-ink);stroke-opacity:.4;stroke-width:.7px;vector-effect:non-scaling-stroke}
+.find-target{fill:var(--atlas-success);fill-opacity:.6;stroke:var(--atlas-success);stroke-width:1.5px;vector-effect:non-scaling-stroke}
+.find-name{fill:var(--ink);stroke:var(--paper);paint-order:stroke;stroke-linejoin:round;font-weight:600}
+.find-pin circle{fill:var(--orange);stroke:var(--paper)}
 .play-screen .pin-game .pin-tolerance{order:6;text-align:center}
 @media(pointer:coarse){.play-screen .map-keyboard-help{display:none}}
 .play-screen .map-code,.play-screen .anchor-rank{display:none}

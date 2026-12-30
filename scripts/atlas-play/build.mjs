@@ -31,7 +31,7 @@ const html=`<!doctype html>
 <meta name="description" content="A geography game: flags, capitals, borders, cities and real statistics for 89 countries. Daily trail, Classic and Survival modes, scored on how close you get.">
 <link rel="canonical" href="https://madeclear.ca/visualizations/atlas-play">
 <meta property="og:title" content="Atlas Play — Made clear">
-<meta property="og:description" content="How well do you know the world? A geography game with a daily trail and thirteen question styles.">
+<meta property="og:description" content="How well do you know the world? A geography game with a daily trail and fourteen question styles.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://madeclear.ca/visualizations/atlas-play">
 <meta property="og:site_name" content="Made clear">

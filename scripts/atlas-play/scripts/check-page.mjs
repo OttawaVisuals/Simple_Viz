@@ -11,24 +11,25 @@ import {browser} from './browser.mjs';
 const page=path.resolve(process.argv[2]??fileURLToPath(new URL('../../../visualizations/atlas-play.html',import.meta.url))),url=pathToFileURL(page).href;
 // A new visitor's download. Raise the limit only on purpose: once the country data was bundled twice without anyone noticing.
 const download=brotliCompressSync(readFileSync(page),{params:{[constants.BROTLI_PARAM_QUALITY]:4}}).length;assert.ok(download<700_000,`The page grew to ${Math.round(download/1000)} KB compressed`);
-// The phone and laptop runs don't depend on each other, so each gets its own browser at the same time.
-const SIZES=[[375,812,'a phone'],[1280,800,'a laptop']],only=process.env.PAGE_TEST_SIZE;
+// Phone and laptop, and the main games and everything else, don't depend on each other. Each of the four gets its own browser at the same time.
+const SIZES=[[375,812,'a phone'],[1280,800,'a laptop']],JOBS=[[0,'games'],[0,'extras'],[1,'games'],[1,'extras']],job=JOBS[process.env.PAGE_TEST_JOB],only=job?.[0],games=job?.[1]==='games';
 if(only===undefined){
- const codes=await Promise.all(SIZES.map((_,i)=>new Promise(done=>spawn(process.execPath,[fileURLToPath(import.meta.url),page],{stdio:'inherit',env:{...process.env,PAGE_TEST_SIZE:String(i)}}).once('exit',done))));
+ const codes=await Promise.all(JOBS.map((_,i)=>new Promise(done=>spawn(process.execPath,[fileURLToPath(import.meta.url),page],{stdio:'inherit',env:{...process.env,PAGE_TEST_JOB:String(i)}}).once('exit',done))));
  if(codes.some(c=>c!==0))process.exit(1);
- console.log(`Download about ${Math.round(download/1000)} KB.`);console.log('PASS page: opens, plays all modes, first visit, second tries, hunt, passport, country pages, practice, one region, review, progress link and quit on phone and laptop sizes in both themes, with no script errors or sideways scrolling.');process.exit(0)
+ console.log(`Download about ${Math.round(download/1000)} KB.`);console.log('PASS page: opens, plays all modes, first visit, second tries, hunt, passport, country pages, practice, one region, find the country, review, progress link and quit on phone and laptop sizes in both themes, with no script errors or sideways scrolling.');process.exit(0)
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),profile=mkdtempSync(path.join(tmpdir(),'atlas-page-'));
 const child=spawn(browser,['--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check','--remote-debugging-port=0',`--user-data-dir=${profile}`,'about:blank'],{stdio:'ignore'});
-const deadline=setTimeout(()=>{console.error(`FAIL page test on ${SIZES[only][2]}: no result after 60 seconds.`);child.kill();process.exit(1)},60000);
-let socket;
+const tidy=async()=>{child.kill();await Promise.race([new Promise(r=>child.once('exit',r)),sleep(3000)]);try{rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:200})}catch{}};
+const deadline=setTimeout(async()=>{console.error(`FAIL page test (${job[1]}) on ${SIZES[only][2]}: no result after 60 seconds.`);await Promise.race([send?.('Browser.close').catch(()=>{}),sleep(2000)]);await tidy();process.exit(1)},60000);
+let socket,send;
 try{
  const portFile=path.join(profile,'DevToolsActivePort');for(let i=0;i<100&&!existsSync(portFile);i++)await sleep(100);
  const port=readFileSync(portFile,'utf8').split('\n')[0].trim();let tab;for(let i=0;i<30&&!tab;i++){tab=(await fetch(`http://127.0.0.1:${port}/json`).then(r=>r.json())).find(t=>t.type==='page');if(!tab)await sleep(100)}
  socket=new WebSocket(tab.webSocketDebuggerUrl);await new Promise((ok,no)=>{socket.onopen=ok;socket.onerror=no});
  let id=0;const waiting=new Map(),errors=[];
  socket.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){const w=waiting.get(m.id);waiting.delete(m.id);m.error?w.no(new Error(m.error.message)):w.ok(m.result)}else if(m.method==='Runtime.exceptionThrown'){const d=m.params.exceptionDetails;errors.push(d.exception?.description?.split('\n')[0]??d.text)}};
- const send=(method,params={})=>new Promise((ok,no)=>{waiting.set(++id,{ok,no});socket.send(JSON.stringify({id,method,params}))});
+ send=(method,params={})=>new Promise((ok,no)=>{waiting.set(++id,{ok,no});socket.send(JSON.stringify({id,method,params}))});
  const run=async code=>{const r=await send('Runtime.evaluate',{expression:`(async()=>{${code}})()`,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception?.description??r.exceptionDetails.text);return r.result.value};
  const clean=where=>assert.deepEqual(errors,[],`Script error ${where}`);
  const open=async(hash='')=>{await send('Page.navigate',{url:'about:blank'});await send('Page.navigate',{url:url+hash});for(let i=0;i<80;i++){if(errors.length||await run(`return !!document.querySelector('.mode-card:not(:disabled),.first-start .primary:not(:disabled),.invite button:not(:disabled)')`))break;await sleep(100)}clean('while opening the page');assert.ok(await run(`return !!document.querySelector('.mode-card:not(:disabled),.first-start .primary:not(:disabled),.invite button:not(:disabled)')`),'The start screen did not appear: the page is blank or its data did not load.')};
@@ -58,6 +59,7 @@ try{
   assert.deepEqual(r.asked,r.missed,'Second try asks the missed questions');if(r.missed.length)assert.ok(r.label.includes(r.missed.length===1?'the one':`the ${r.missed.length} `),r.label);assert.ok(r.same,'Second try changed a saved score');await fits(`the second try on ${name}`)};
  for(const [width,height,name] of [SIZES[Number(only)]]){
   await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<700});
+  if(games){
   await open();await run('localStorage.clear()');await open();await fits(`the first visit on ${name}`);
   // A first visit offers one Play button, starts on easy and leads on to the daily trail.
   const first=await run(`const seen={cards:document.querySelectorAll('.mode-card').length,passport:!!one('.passport-row')};one('.first-start .primary').click();await until(()=>one('.question-head h2'),'first question');seen.hud=one('.hud-mode').textContent;await answerAll();seen.next=one('.done-actions .primary').textContent;press('Menu');await until(()=>one('.start'),'menu');seen.after=document.querySelectorAll('.mode-card').length;return seen`);
@@ -79,11 +81,18 @@ try{
   assert.equal(facts.rings,6);assert.ok(facts.rows>=8&&!facts.wide,JSON.stringify(facts));
   assert.ok(await run(`const before=parseInt(one('.passport-count strong').textContent);press('Hunt for missing');await until(()=>one('.question-head h2'),'hunt question');await answerAll();return before>0`),'Correct answers stamped the passport');
   await run(`press('Menu');await until(()=>one('.start'),'menu');document.querySelectorAll('.mode-card')[1].click();await until(()=>one('.country-choice'),'question');one('.country-choice').click();await until(()=>one('.verdict'),'answer');one('.hud-quit').click();await until(()=>one('dialog'),'quit question');press('Quit run');await until(()=>one('.start'),'menu after quitting')`);
+  }else{
+  // The rest starts from a finished daily trail and Classic run, which leave stamps, a played day and a best score.
+  await open();await run(`localStorage.clear();localStorage.setItem('atlas-met','1')`);await open();for(const mode of [0,1])await run(`document.querySelectorAll('.mode-card')[${mode}].click();await until(()=>one('.question-head h2'),'first question');await answerAll();press('Menu');await until(()=>one('.start'),'menu')`);
   // A region run, from the start screen and from the passport. No best score changes.
   const region=await run(`const best=()=>JSON.stringify(Object.entries(localStorage).filter(([k])=>/best|daily|days/.test(k)).sort()),before=best();one('.more-ways summary').click();if(document.documentElement.scrollWidth>innerWidth)throw new Error('Region buttons too wide');const pills=document.querySelectorAll('.region-pills button').length;
    press('Oceania');await until(()=>one('.question-head h2'),'region question');const hud=one('.hud-mode').textContent;await answerAll();const asked=document.querySelectorAll('.review li').length,text=one('.done').textContent;press('Menu');await until(()=>one('.start'),'menu');
    press('Open passport');await until(()=>one('.badge-rings'),'passport');[...document.querySelectorAll('.badge-rings button')].find(b=>b.textContent.includes('Americas')).click();await pause(50);press('about the Americas');await until(()=>one('.question-head h2'),'Americas question');await answerAll();const second=one('.done h2').textContent;press('Menu');await until(()=>one('.start'),'menu');return{pills,hud,asked,text,second,same:before===best()}`);
   assert.deepEqual([region.pills,region.asked,region.same],[5,10,true]);assert.match(region.hud,/Oceania/);assert.match(region.text,/of 4 countries in Oceania stamped|Every country in Oceania/);assert.match(region.second,/of 10 in the Americas/);clean(`in region runs on ${name}`);
+  // Find the country: borders are drawn, a pin can be placed and checked, and the answer lights up on the map.
+  const found=await run(`one('.more-ways summary').click();const s=one('select[aria-label="Question style"]');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(s,'find');s.dispatchEvent(new Event('change',{bubbles:true}));await pause(50);press('Start custom game');await until(()=>one('.find-game [role=application]'),'map question');
+   const map=one('.find-game [role=application]'),title=one('.question-head h2').textContent,borders=!!one('.find-borders'),early=!!one('.find-target');map.focus();map.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));await pause(50);if(!one('.find-pin'))throw new Error('No pin');reach();one('.game-actions .primary').click();await until(()=>one('.verdict'),'answer');const seen={title,borders,early,shown:!!one('.find-target'),text:one('.verdict').textContent};await answerAll();press('Menu');await until(()=>one('.start'),'menu');return seen`);
+  assert.match(found.title,/^Where is .+\?$/);assert.deepEqual([found.borders,found.early,found.shown],[true,false,true]);assert.match(found.text,/Your pin (was|is in)/);clean(`in the map question on ${name}`);
   // Practice asks ten questions in the weakest style.
   await run(`localStorage.setItem('atlas-skills','{"flag":"111","capital":"0100"}')`);await open();
   const drill=await run(`one('.more-ways summary').click();const text=one('.strengths').textContent;press('Practise Capitals');await until(()=>one('.question-head h2'),'practice question');await answerAll();const asked=document.querySelectorAll('.review li').length,kept=JSON.parse(localStorage.getItem('atlas-skills')).capital.length;press('Menu');await until(()=>one('.start'),'menu');return{text,asked,kept}`);
@@ -106,8 +115,9 @@ try{
   const same=text=>JSON.parse(text).map(([k,v])=>[k,JSON.parse(v)]);assert.deepEqual(same(moved.kept),same(saved.kept),'Progress changed on the way');assert.equal(moved.stamps,saved.stamps);assert.equal(moved.hash,'','The link is cleared from the address');
   await open(hash);assert.ok(await run(`return one('.invite').textContent.includes('already have')`));
   await open(hash.slice(0,-3));assert.ok(await run(`return one('.invite').textContent.includes('can’t be read')`));
+  await open('#challenge=damaged');assert.ok(await run(`return one('.invite').textContent.includes('incomplete')`));
+  }
   clean(`on ${name}`)
  }
- await open('#challenge=damaged');assert.ok(await run(`return one('.invite').textContent.includes('incomplete')`));
-}catch(e){console.error(`FAIL page test on ${SIZES[only][2]}:`,e.message);process.exitCode=1}
-finally{clearTimeout(deadline);socket?.close();child.kill();await Promise.race([new Promise(r=>child.once('exit',r)),sleep(3000)]);try{rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:200})}catch{}}
+}catch(e){console.error(`FAIL page test (${job[1]}) on ${SIZES[only][2]}:`,e.message);process.exitCode=1}
+finally{clearTimeout(deadline);await Promise.race([send?.('Browser.close').catch(()=>{}),sleep(2000)]);socket?.close();await tidy()}

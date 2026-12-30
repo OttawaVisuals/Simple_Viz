@@ -22,6 +22,7 @@ export function QuizHelp(){
    <div><dt>Guess the gap</dt><dd>Choose the ratio: the first country’s value divided by the second country’s value.</dd></div>
    <div><dt>Odd one out</dt><dd>Choose the country that does not share a land border with the named country.</dd></div>
    <div><dt>Languages</dt><dd>Choose the country with the most people who can speak the language, as a first or second language. Count people, not the share of the population.</dd></div>
+   <div><dt>Find the country</dt><dd>Tap where the named country is. The first tap zooms in; tap again to move the pin. Inside the country or within 50 km is correct, or 150 km for small countries. A near miss earns up to half, falling to nothing 1,000 km further out. On hard, the borders are faint and the countries smaller.</dd></div>
    <div><dt>Pin the city</dt><dd>Zoom or pan the map, then tap to place your guess. Dragging pans the map without placing a pin. The closer the pin, the more you score.</dd></div>
    <div><dt>Estimate</dt><dd>Move the slider to your estimate. The closer you are, the more you score.</dd></div>
   </dl>

@@ -41,10 +41,10 @@ const html=`<!doctype html>
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Atlas Play: how well do you know the world?">
+<meta property="og:image:alt" content="Atlas Play: which country has more land, Brazil or Australia?">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://madeclear.ca/assets/brand/atlas-play-social-1200x630.png">
-<meta name="twitter:image:alt" content="Atlas Play: how well do you know the world?">
+<meta name="twitter:image:alt" content="Atlas Play: which country has more land, Brazil or Australia?">
 <link rel="preload" href="../assets/atlas/cinzel-bold.woff" as="font" type="font/woff" crossorigin>
 <link rel="icon" href="../assets/brand/favicon.svg">
 <style>${light}${night}${css}</style>

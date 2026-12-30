@@ -17,7 +17,8 @@
 - Links from a first game open faster: their question set is now tried first.
 - The page test runs in six browsers and always closes them. It is near its 60-second limit on a busy computer.
 - The education clue is average years of schooling (UNDP via Our World in Data, 2023), for all 89 countries. It is a clue only, not a quiz measure.
-- Limits: the link preview picture still has the old look. Not tested on a real phone.
+- The link preview picture shows a question from the game (Brazil or Australia), drawn with the same postcards as the page.
+- Limits: not tested on a real phone.
 
 ## Atlas Play easier first game — 2026-12-30
 

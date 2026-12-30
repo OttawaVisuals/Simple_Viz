@@ -34,4 +34,4 @@ assert.deepEqual(parseReviews(JSON.stringify(two),data),plain(two));
 for(const bad of [null,'','{','{}','5','[null,5,{}]','[{"key":"a","level":"easy","step":0,"due":"2026-12-28"}]'])assert.deepEqual(parseReviews(bad,data),[]);
 const broken=[{...two[0],step:3},{...two[0],due:'soon'},{...two[0],level:'x'},{...two[0],round:{...two[0].round,target:'ZZZ'}},{...two[0],round:{...two[0].round,type:'constructor'}},{...two[0],round:{...two[0].round,answer:9}}];
 assert.equal(parseReviews(JSON.stringify([...broken,two[1]]),data).length,1);
-console.log(`PASS review: ${count} questions in all 14 styles return unchanged, 1/3/7-day schedule, damaged lists. About ${Math.round(size/count)} characters a question.`);
+console.log(`PASS review: ${count} questions in all 15 styles return unchanged, 1/3/7-day schedule, damaged lists. About ${Math.round(size/count)} characters a question.`);

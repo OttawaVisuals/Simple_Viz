@@ -18,7 +18,7 @@ for(const region of REGIONS){
   rounds.forEach((r,n)=>{styles.add(r.type);if(n)assert.notEqual(r.type,rounds[n-1].type,'Styles alternate');assert.ok(questionTitle(r)&&loadRound(data,saveRound(r)));
    for(const c of [...r.countries,r.target].filter(Boolean))assert.ok(inside.has(c.id),`${c.name} in ${region}`);
    for(const c of [...(r.cities??[]),r.city].filter(Boolean))assert.ok(inside.has(c.country),`${c.name} in ${region}`);
-   if(r.type==='flag'||r.type==='whereis')for(const c of r.choices)assert.equal(names.get(c.label),region,'Wrong answers stay in the region');
+   if(['flag','whereis','clues'].includes(r.type))for(const c of r.choices)assert.equal(names.get(c.label),region,'Wrong answers stay in the region');
    if(r.type==='exception')for(const c of r.countries)assert.equal(r.target.borders.includes(c.id),c.id!==r.countries[r.answer].id);
    for(const id of stampsFor(r,quiz)){assert.ok(inside.has(id));stamped.add(id)}});
   // A run can stamp up to five missing countries by design, more by luck.

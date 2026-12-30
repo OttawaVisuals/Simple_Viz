@@ -11,17 +11,19 @@ import {findBounds} from "../lib/find-country";
 "use client";
 import {useRef,useState,useEffect,useLayoutEffect} from "react";
 import {MapPin,Check,X,ArrowRight} from "lucide-react";
+import {ClueRound} from "./clue-round";
 import {formatEstimate,formatValue,growth,cityPoint,estimateTolerance,choiceKinds,type Round,type City,type Country,type ExtraAnswer,type Source} from "../lib/game";
 export const isExtra=(r:Round)=>!["compare","insert","rank"].includes(r.type);
 /** One line of help, only for styles whose title does not already say what to do. */
 export function extraHelp(r:Round){switch(r.type){case"languages":return "Count everyone who can use the language, as a first or second language. The largest number of people wins, not the highest share.";case"exception":return "The other three share a land border with it.";case"pin":return `Tap the map. Within ${r.tolerance} km counts as correct, and closer scores more.`;case"find":return `Tap the map. ${r.tolerance===150?"It’s small, so within":"Within"} ${r.tolerance} km counts as correct, and a near miss earns up to half.`;case"estimate":return `Move the slider. Within ${estimateTolerance(r)} counts as correct, and closer scores more.`;case"history":return "Choose the higher percentage growth from 2000 to 2023, not the larger number of people.";default:return""}}
-function Outline({c}:{c:Country}){return <svg className="shape" viewBox="0 0 300 230" aria-label={`${c.name} outline`} role="img"><path d={c.shape}/></svg>}
+function Outline({c}:{c:Country}){return <svg className="shape" data-region={c.region} viewBox="0 0 300 230" aria-label={`${c.name} outline`} role="img"><path d={c.shape}/></svg>}
 export function ExtraRound({round:r,answer:a,onChange,answered,motion=true}:{round:Round;answer:ExtraAnswer;onChange:(a:ExtraAnswer)=>void;answered:boolean;motion?:boolean}){
  const[view,setView]=useState<MapView>([0,0,720,360]);
  useEffect(()=>{setView([0,0,720,360])},[r]);
  useEffect(()=>{if(r.type==='pin'&&answered&&a.pin){const p=cityPoint(r.city!),q=a.pin;setView(fitMapBounds({x:Math.min(p[0],q[0]),y:Math.min(p[1],q[1]),width:Math.abs(p[0]-q[0]),height:Math.abs(p[1]-q[1])}))}},[r,answered]);
 
  useEffect(()=>{if(r.type==="find"&&answered&&a.pin){const b=findBounds(r.target!,a.pin),room=Math.max(b.width,b.height*2,24)*.25;setView(fitMapBounds({x:b.x-room,y:b.y-room/2,width:b.width+2*room,height:b.height+room}))}},[r,answered]);
+ if(r.type==='clues')return <ClueRound round={r} answer={a} onChange={onChange} answered={answered}/>;
  if(choiceKinds.includes(r.type))return <ChoiceRound round={r} answer={a} onChange={onChange} answered={answered}/>;
  if(r.type==="languages")return <LanguageRound round={r} answer={a} onChange={onChange} answered={answered}/>;
  if(r.type==="topfive")return <CityRanking key={r.cities!.map(c=>c.id).join("|")} round={r} answer={a} onChange={onChange} answered={answered} motion={motion}/>;
@@ -63,7 +65,7 @@ export function RevealDetails({round:r,answer:a,motion=true,source,onSources}:{r
   <MetricVisualContext round={r} motion={motion}/>
   {r.gapScore!==undefined&&<p className="gap-explainer">{r.type==="languages"?"Winner–runner-up relative gap":r.type==="history"?"Relative gap in population indices":"Smallest relative gap"}: {(r.gapScore*100).toFixed(1)}% · {r.difficulty} for this measure and style.</p>}
   <LocatorMap targetId={r.target?.id} exceptionId={r.type==="exception"?r.countries[r.answer!].id:undefined} countries={all} cities={r.type==="topfive"?r.cities:r.city?[r.city]:[]}/>
-  <div className="reveal-source"><strong>{source.source}</strong><span>{source.year}</span><p>{source.definition.split(/(?<=\.)\s/)[0]}</p><button type="button" className="text-button" onClick={onSources}>Sources and method <ArrowRight size={14}/></button></div>
+  <div className="reveal-source"><strong>{source.source}</strong><span>{source.year}</span><p>{source.definition.split(/(?<=(?<!\b[A-Z])\.)\s/)[0]}</p><button type="button" className="text-button" onClick={onSources}>Sources and method <ArrowRight size={14}/></button></div>
  </div>
 }
 /** The one number worth seeing straight away for estimate and ratio questions. */

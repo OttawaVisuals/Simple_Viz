@@ -3,8 +3,10 @@ import referenceScaleData from './public/data/reference-scales.json';
 import visualContextData from './public/data/visual-context.json';
 import packed from 'atlas-data';
 import {unpackCities} from './lib/city-pack.js';
-import world from './public/world.svg';
+import worldFile from './public/world.svg';
 import borderLicense from './public/data/border-license.txt';
+/** Land is drawn in the postcard cream; the sea is the background of whatever holds the map. */
+const world=worldFile.replace(/fill="#487562" opacity="[^"]*"/,'fill="#f6eacb" opacity=".5"');
 /** One copy of the world map serves the page background, through a CSS variable, and every map. */
 /** Every country's border on the world map as one path, including countries that are not in the quiz. */
 export const worldBorders=[...world.matchAll(/ d="([^"]+)"/g)].map(m=>m[1]).join('');

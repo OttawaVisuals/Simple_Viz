@@ -17,7 +17,7 @@ Commit source changes and the generated HTML together. Data download links use i
 
 The printed-atlas theme lives in `app/atlas-theme.css`, layered after the original layout styles by `build.mjs`. It uses parchment, sepia outlines, terracotta actions and flat rules instead of elevated panels. Explicit dark-mode tokens in the bundler retain the dark blue background, warm ink and distinct answer feedback. Question logic and source data are independent of this theme.
 
-`components/quiz-help.tsx` provides collapsed instructions for the game modes and all fourteen styles. “Report this question” uses `lib/feedback-context.ts` to freeze the displayed question, entity IDs, settings and player input when clicked; changing rounds does not change a pending report. Reports use the same private feedback endpoint and daily per-page update behaviour. Footer links include About, Contact, Feedback and the implementation-based privacy note at `about.html#feedback-privacy`.
+`components/quiz-help.tsx` provides collapsed instructions for the game modes and all fifteen styles. “Report this question” uses `lib/feedback-context.ts` to freeze the displayed question, entity IDs, settings and player input when clicked; changing rounds does not change a pending report. Reports use the same private feedback endpoint and daily per-page update behaviour. Footer links include About, Contact, Feedback and the implementation-based privacy note at `about.html#feedback-privacy`.
 
 Answer maps fit the actual country outlines or city points. City pinning supports up to 64× zoom, mouse wheel, touch pinch, dragging, a zoom slider and keyboard controls; these controls never reveal the correct location before submission. Full question headings include the measure and subject. Laptop layouts use a compact intro, four controls in one row, shorter cards and sticky answer actions. Mobile controls keep their stacked layout. City ranking uses a three-city podium: first place is the largest population, second the middle, third the smallest. Drag cards onto positions or select a city and tap a position; dragging between occupied positions swaps them. Submission requires three unique valid cities. Feedback and populations appear directly on the podium. Country rankings across all 21 measures use the same three-place podium, with country flags and outlines. First place means the highest numerical value, followed by middle and lowest. Country and city podiums share drag, swap and tap/keyboard controls. After submission, each position shows correctness, true rank and source value; the podium scrolls into view. Insertion rounds use a floating country card and highlighted gap targets.
 
@@ -26,7 +26,7 @@ Country coverage is 89 selected countries; city coverage is worldwide. Difficult
 ---
 
 # Atlas Play
-A geography game with fourteen question styles, 21 numerical measures, graded scoring, three game modes and worldwide city questions. See "Game modes, scoring and the 89-country set" at the end for the 13 Nov 2026 changes; where older sections below disagree, that section wins.
+A geography game with fifteen question styles, 21 numerical measures, graded scoring, three game modes and worldwide city questions. See "Game modes, scoring and the 89-country set" at the end for the 13 Nov 2026 changes; where older sections below disagree, that section wins.
 
 ## Run and check
 - Start: `npm run dev`
@@ -144,6 +144,10 @@ Refresh from this directory: `python scripts/fetch-languages.py`, then `node scr
 
 **Motion.** A new question is complete within about 0.3 seconds (`components/quiz-motion.tsx`). Keep it there: players see it ten times a run.
 
+**Postcard look.** `app/postcard.css` is the last style layer. `build.mjs` adds it as written, without the colour flip for dark mode, so it sets the tokens for both themes itself; put new look rules there. `Picture` (`components/postcard.tsx`) draws a country's outline over a flat landscape for its region. Everything is drawn in code: no photos or paintings. The Cinzel font is a separate file in `assets/atlas/`, so publish that folder with the page. `scripts/build-font.py` rebuilds it.
+
+**Which country is this?** (`lib/clues.ts`, `components/clue-round.tsx`, `clueRound` in `lib/game.ts`). Three statistics and six countries. Up to three hints add two more numbers, the region with its number of land borders, and the outline; a right answer is then worth 80%, 60% or 40%. The third number is the country's most unusual one among six neutral measures. Wrong options must differ clearly in population or GDP per person. The education clue is average years of schooling (UNDP, 2023), added by `scripts/add-schooling.py`. It is stored outside `metrics`, because a new quiz measure would change every seeded run. It is not part of a first game. `CLUES_FROM` keeps daily trails before 4 January 2027 on the older styles; publish before that day or move it. The leaderboard function now accepts 60 points for a right medium answer, so publish `functions/api/atlas-scores.js` together with the page. Checked by `scripts/check-clues.mjs`.
+
 **Slider numbers.** `formatEstimate` shows a slider's value no finer than its steps. Do not change the digits in `formatValue` for looks: it also decides which questions are too close to ask, so old links would stop matching.
 
 **Feedback form.** Hidden during a run until "Report this question" is used, and shown on the other screens.
@@ -162,7 +166,7 @@ Refresh from this directory: `python scripts/fetch-languages.py`, then `node scr
 
 **Find the country** (`lib/find-country.ts`). `countryDistance` measures from the pin to `worldPath`, 0 inside, and treats the map's left and right edges as joined. `worldPath` holds a cut-out for Lesotho inside South Africa. Tolerance is 50 km, or 150 km under 120,000 km². The map is Natural Earth 1:110m, so borders are approximate. Checked by `scripts/check-find.mjs`.
 
-**Seeded runs** (`lib/plan.ts`). Adding a style changes every seeded run, so `FIND_FROM` keeps daily trails before 31 December 2026 on the older styles, and a Classic link is tried with each entry of `PLANS` (today's styles, the ones before the map question, a first game) until its fingerprint matches. `check-find.mjs` holds fingerprints of those older runs. If a later style is added, follow the same pattern.
+**Seeded runs** (`lib/plan.ts`). Adding a style changes every seeded run, so `FIND_FROM` keeps daily trails before 31 December 2026 on the older styles, and a Classic link is tried with each entry of `PLANS` (a first game, today's styles, the ones before the mystery country, the ones before the map question; quickest first) until its fingerprint matches. `check-find.mjs` holds fingerprints of those older runs. If a later style is added, follow the same pattern.
 
 **Challenge links** (`lib/challenge.ts`). Daily and Classic runs are planned up front from a seed. The link holds the seed, settings, per-question scores and a fingerprint of the questions, all after the `#`. If the data or generator changes, the fingerprint no longer matches and the old link is refused. Survival and custom games have no link. Checked by `scripts/check-challenge.mjs`.
 

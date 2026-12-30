@@ -12,9 +12,9 @@ assert.equal(facts('IND').facts.find(x=>x.metric==='population').rank,1);assert.
 assert.equal(facts('AUS').capital,'Canberra');assert.match(facts('ZAF').capital,/Pretoria.*Cape Town.*Bloemfontein/);
 // Strengths.
 let s={};for(const a of [1,1,0,1])s=addAnswer(s,'flag',!!a);for(const a of [0,0,1])s=addAnswer(s,'pin',!!a);s=addAnswer(s,'rank',true);
-assert.deepEqual(ratings(s).map(r=>[r.kind,r.correct,r.total]),[['flag',3,4],['pin',1,3]]);assert.ok(unrated(s).includes(modeNames.rank)&&unrated(s).length===12);
+assert.deepEqual(ratings(s).map(r=>[r.kind,r.correct,r.total]),[['flag',3,4],['pin',1,3]]);assert.ok(unrated(s).includes(modeNames.rank)&&unrated(s).length===13);
 let long={};for(let i=0;i<30;i++)long=addAnswer(long,'flag',i>=10);assert.deepEqual([long.flag.length,ratings(long)[0].correct],[20,20],'Old answers drop away');
 assert.deepEqual(parseSkills(JSON.stringify(s)),s);for(const bad of [null,'{','[]','5','{"flag":"12"}','{"flag":5,"nope":"1"}'])assert.deepEqual(parseSkills(bad),{});
 // Practice: ten different questions in every style at every difficulty.
 for(const kind of Object.keys(modeNames))for(const difficulty of ['easy','medium','hard']){const rounds=drillRounds(data,kind,difficulty,10,seededRandom(kind+difficulty));assert.equal(rounds.length,10,`${kind} ${difficulty}: ${rounds.length}`);assert.ok(rounds.every(r=>r.type===kind));assert.equal(new Set(rounds.map(r=>JSON.stringify([r.metric,r.language?.code,r.target?.id,r.city?.id,r.countries.map(c=>c.id).sort(),r.cities?.map(c=>c.id).sort()]))).size,10,`${kind} repeats`)}
-console.log('PASS learning: facts for 89 countries, strengths from recent answers, ten different practice questions in all 14 styles.');
+console.log('PASS learning: facts for 89 countries, strengths from recent answers, ten different practice questions in all 15 styles.');

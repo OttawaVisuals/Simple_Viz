@@ -7,6 +7,18 @@
 
 # Handover
 
+## Atlas Play postcard look and "Which country is this?" — 2026-12-30
+
+- **Look:** travel-poster style: sky blue by day, navy by night, cream and gold, Cinzel lettering. Each country is its outline over a drawn landscape for its region. The Norse postcards were a style reference only (designer, 30 Dec): none of their pictures are used.
+- Two-country questions show two postcards, and a right answer gets a postmark. Results show the new postcards; the laptop start screen shows the latest three.
+- **New question, "Which country is this?":** three statistics (population, GDP per person and the country's most unusual figure) and six countries. Three hints lower a right answer to 80%, 60% and 40% of the points.
+- It joins the daily trail on 4 January 2027. If it is published on or after that day, move `CLUES_FROM` first. Earlier trails and links already sent keep their questions.
+- Publish `assets/atlas/`, `functions/api/atlas-scores.js` and the page together.
+- Links from a first game open faster: their question set is now tried first.
+- The page test runs in six browsers and always closes them. It is near its 60-second limit on a busy computer.
+- The education clue is average years of schooling (UNDP via Our World in Data, 2023), for all 89 countries. It is a clue only, not a quiz measure.
+- Limits: the link preview picture still has the old look. Not tested on a real phone.
+
 ## Atlas Play easier first game — 2026-12-30
 
 - A new player's first game asks only flags, capitals, "Find the country" and two-country questions about population or land area. No country comes up twice. All styles return from the second game, including "Light up more", which can ask estimates.

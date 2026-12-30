@@ -18,6 +18,7 @@ export function questionTitle(r:Round):string{
  const subject=subjects[r.metric],name=r.countries[0]?.name;
  switch(r.type){
  case 'languages':return `Which country has the most people who can speak ${r.language!.name}?`;
+ case 'clues':return 'Which country is this?';
  case 'flag':return 'Which country flies this flag?';
  case 'capital':return `What is the capital of ${r.target!.name}?`;
  case 'whereis':return `Which country is ${r.city!.name} in?`;

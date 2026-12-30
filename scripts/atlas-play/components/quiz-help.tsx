@@ -16,6 +16,7 @@ export function QuizHelp(){
    <div><dt>Leaderboard</dt><dd>Post your first daily run of the day if you want to. “Week” adds up everyone’s posted scores from Monday to Sunday. The day after you post, the start screen shows where you finished. A name is picked for you, or use three initials. Scores are worked out in each player’s browser, so treat the board as friendly competition.</dd></div>
    <div><dt>Survival</dt><dd>You start with three lives and lose one for each miss. Five correct answers in a row win one back, up to three. Difficulty rises after questions 4 and 9.</dd></div>
    <div><dt>Flags, capitals, cities</dt><dd>Four options. Name the country for a flag, pick a country’s capital, or say which country a city is in.</dd></div>
+   <div><dt>Mystery country</dt><dd>Say which country the numbers describe. You start with three. Up to three hints add more numbers, the region and the outline. A right answer earns all the points without hints, then 80%, 60% and 40%.</dd></div>
    <div><dt>Head to head / Then vs now</dt><dd>Choose the country with the higher value, or the greater population growth for Then vs now.</dd></div>
    <div><dt>Podiums</dt><dd>Put three places on the podium: highest value in 1st, middle in 2nd, lowest in 3rd. Drag a card, or select it and then select a position. Each pair in the right order earns credit.</dd></div>
    <div><dt>Closest value</dt><dd>Four countries show their values. Pick the one nearest the hidden country. The runner-up still earns some points.</dd></div>

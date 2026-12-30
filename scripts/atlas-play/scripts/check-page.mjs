@@ -1,7 +1,7 @@
 // Opens the built page in a real, hidden browser and plays it, because the other checks never render anything.
 // Runs at the end of `npm run build`. Another file can be tested with: node scripts/check-page.mjs path/to/page.html
 import assert from 'node:assert/strict';
-import {spawn} from 'node:child_process';
+import {spawn,spawnSync} from 'node:child_process';
 import {existsSync,mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
@@ -11,16 +11,17 @@ import {browser} from './browser.mjs';
 const page=path.resolve(process.argv[2]??fileURLToPath(new URL('../../../visualizations/atlas-play.html',import.meta.url))),url=pathToFileURL(page).href;
 // A new visitor's download. Raise the limit only on purpose: once the country data was bundled twice without anyone noticing.
 const download=brotliCompressSync(readFileSync(page),{params:{[constants.BROTLI_PARAM_QUALITY]:4}}).length;assert.ok(download<700_000,`The page grew to ${Math.round(download/1000)} KB compressed`);
-// Phone and laptop, and the main games and everything else, don't depend on each other. Each of the four gets its own browser at the same time.
-const SIZES=[[375,812,'a phone'],[1280,800,'a laptop']],JOBS=[[0,'games'],[0,'extras'],[1,'games'],[1,'extras']],job=JOBS[process.env.PAGE_TEST_JOB],only=job?.[0],games=job?.[1]==='games';
+// Phone and laptop, and the first visit, the main games and everything else, don't depend on each other. Each of the six gets its own browser at the same time.
+const SIZES=[[375,812,'a phone'],[1280,800,'a laptop']],JOBS=[[0,'first'],[0,'games'],[0,'extras'],[1,'first'],[1,'games'],[1,'extras']],job=JOBS[process.env.PAGE_TEST_JOB],only=job?.[0],part=job?.[1];
 if(only===undefined){
  const codes=await Promise.all(JOBS.map((_,i)=>new Promise(done=>spawn(process.execPath,[fileURLToPath(import.meta.url),page],{stdio:'inherit',env:{...process.env,PAGE_TEST_JOB:String(i)}}).once('exit',done))));
  if(codes.some(c=>c!==0))process.exit(1);
- console.log(`Download about ${Math.round(download/1000)} KB.`);console.log('PASS page: opens, plays all modes, first visit, second tries, hunt, passport, country pages, practice, one region, find the country, review, progress link and quit on phone and laptop sizes in both themes, with no script errors or sideways scrolling.');process.exit(0)
+ console.log(`Download about ${Math.round(download/1000)} KB.`);console.log('PASS page: opens, plays all modes, first visit, second tries, hunt, passport, country pages, practice, one region, find the country, mystery country with hints, review, progress link and quit on phone and laptop sizes in both themes, with no script errors or sideways scrolling.');process.exit(0)
 }
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),profile=mkdtempSync(path.join(tmpdir(),'atlas-page-'));
 const child=spawn(browser,['--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check','--remote-debugging-port=0',`--user-data-dir=${profile}`,'about:blank'],{stdio:'ignore'});
-const tidy=async()=>{child.kill();await Promise.race([new Promise(r=>child.once('exit',r)),sleep(3000)]);try{rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:200})}catch{}};
+// On Windows, closing the browser's first process can leave its helpers running, so the whole family is ended.
+const tidy=async()=>{if(process.platform==='win32'&&child.exitCode===null)spawnSync('taskkill',['/pid',String(child.pid),'/T','/F'],{stdio:'ignore'});else child.kill();await Promise.race([new Promise(r=>child.once('exit',r)),sleep(3000)]);try{rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:200})}catch{}};
 const deadline=setTimeout(async()=>{console.error(`FAIL page test (${job[1]}) on ${SIZES[only][2]}: no result after 60 seconds.`);await Promise.race([send?.('Browser.close').catch(()=>{}),sleep(2000)]);await tidy();process.exit(1)},60000);
 let socket,send;
 try{
@@ -59,7 +60,7 @@ try{
   assert.deepEqual(r.asked,r.missed,'Second try asks the missed questions');if(r.missed.length)assert.ok(r.label.includes(r.missed.length===1?'the one':`the ${r.missed.length} `),r.label);assert.ok(r.same,'Second try changed a saved score');await fits(`the second try on ${name}`)};
  for(const [width,height,name] of [SIZES[Number(only)]]){
   await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<700});
-  if(games){
+  if(part==='first'){
   await open();await run('localStorage.clear()');await open();await fits(`the first visit on ${name}`);
   // A first visit opens on question one, on easy, with both countries and the way to the other games on the first screen. Nothing is saved before an answer.
   for(const[w,h]of width<700?[[375,667],[320,568],[width,height]]:[[width,height]]){await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,screenWidth:w,screenHeight:h,deviceScaleFactor:1,mobile:w<700});await open();
@@ -75,7 +76,8 @@ try{
   // Only familiar questions in a first game, and a friend who opens its link gets the same ones.
   for(const title of first.kinds)assert.match(title,/^Which country (has more (people|land)|flies this flag)\?$|^What is the capital of |^Where is [^,]+\?$/);
   await open(first.link.slice(first.link.indexOf('#')));const friend=await run(`press('Accept challenge');await until(()=>one('.question-head h2'),'challenge');const hud=one('.hud-mode').textContent;await answerAll();return{hud,kinds:[...document.querySelectorAll('.review strong')].map(e=>e.textContent)}`);assert.match(friend.hud,/Challenge/);assert.deepEqual(friend.kinds,first.kinds);
-  await run('localStorage.clear()');await open();await run(`press('See all game modes');await until(()=>one('.mode-card'),'game modes')`);await open();await fits(`the start screen on ${name}`);
+  }else if(part==='games'){
+  await open();await run('localStorage.clear()');await open();await run(`press('See all game modes');await until(()=>one('.mode-card'),'game modes')`);await open();await fits(`the start screen on ${name}`);
   // With a streak and a review waiting, a returning player still sees all three games without scrolling.
   await run(`const now=new Date(),day=n=>new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()-n)).toISOString().slice(0,10);localStorage.setItem('atlas-days',JSON.stringify([day(2),day(1)]));localStorage.setItem('atlas-review',JSON.stringify([{key:'x',round:{type:'flag',metric:'population',countries:[],target:'FRA',choices:[{id:'FRA',label:'France'},{id:'DEU',label:'Germany'}],answer:0},level:'easy',step:0,due:day(1)}]))`);await open();
   const screen=(w,h)=>send('Emulation.setDeviceMetricsOverride',{width:w,height:h,screenWidth:w,screenHeight:h,deviceScaleFactor:1,mobile:w<700});
@@ -104,6 +106,12 @@ try{
   const found=await run(`one('.more-ways summary').click();const s=one('select[aria-label="Question style"]');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(s,'find');s.dispatchEvent(new Event('change',{bubbles:true}));await pause(50);press('Start custom game');await until(()=>one('.find-game [role=application]'),'map question');
    const map=one('.find-game [role=application]'),title=one('.question-head h2').textContent,borders=!!one('.find-borders'),early=!!one('.find-target');map.focus();map.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));await pause(50);if(!one('.find-pin'))throw new Error('No pin');reach();one('.game-actions .primary').click();await until(()=>one('.verdict'),'answer');const seen={title,borders,early,shown:!!one('.find-target'),text:one('.verdict').textContent};await answerAll();press('Menu');await until(()=>one('.start'),'menu');return seen`);
   assert.match(found.title,/^Where is .+\?$/);assert.deepEqual([found.borders,found.early,found.shown],[true,false,true]);assert.match(found.text,/Your pin (was|is in)/);clean(`in the map question on ${name}`);
+  // Which country is this? Three numbers at first. Each hint shows more and lowers the points, and the outline stays hidden until the last one.
+  const mystery=await run(`one('.more-ways summary').click();const s=one('select[aria-label="Question style"]');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(s,'clues');s.dispatchEvent(new Event('change',{bubbles:true}));await pause(50);press('Start custom game');await until(()=>one('.clue-list'),'clues');
+   const look=()=>({open:document.querySelectorAll('.clue-list li:not(.locked)').length,outline:!!one('.clue-outline'),worth:one('.clue-hint p').textContent.match(/\\d+%/)[0],end:Math.round(Math.max(...[...document.querySelectorAll('.choice-option')].map(e=>e.getBoundingClientRect().bottom+scrollY)))}),seen={title:one('.question-head h2').textContent,names:new Set([...document.querySelectorAll('.choice-label')].map(e=>e.textContent)).size,steps:[look()]};
+   for(let i=0;i<3;i++){one('.clue-hint button').click();await pause(60);seen.steps.push(look())}seen.more=!!one('.clue-hint button');if(document.documentElement.scrollWidth>innerWidth)throw new Error('Clues too wide');
+   one('.choice-option').click();await until(()=>one('.verdict'),'answer');seen.text=one('.verdict').textContent;seen.right=one('.verdict').classList.contains('full');seen.points=parseInt(one('.verdict-points').textContent.slice(1));await answerAll();press('Menu');await until(()=>one('.start'),'menu');return seen`);
+  assert.equal(mystery.title,'Which country is this?');assert.equal(mystery.names,6);assert.deepEqual(mystery.steps.map(s=>[s.open,s.outline,s.worth]),[[3,false,'100%'],[5,false,'80%'],[6,false,'60%'],[6,true,'40%']]);assert.equal(mystery.more,false);assert.match(mystery.text,/This is /);assert.equal(mystery.points,mystery.right?60:0);assert.ok(mystery.steps[0].end<=height,`Six countries end at ${mystery.steps[0].end} of ${height}`);if(process.env.PAGE_TEST_SHOW)console.log(`${width} × ${height}: countries end at ${mystery.steps.map(s=>s.end).join(', ')} with 0 to 3 hints`);clean(`in the mystery country on ${name}`);
   // Practice asks ten questions in the weakest style.
   await run(`localStorage.setItem('atlas-skills','{"flag":"111","capital":"0100"}')`);await open();
   const drill=await run(`one('.more-ways summary').click();const text=one('.strengths').textContent;press('Practise Capitals');await until(()=>one('.question-head h2'),'practice question');await answerAll();const asked=document.querySelectorAll('.review li').length,kept=JSON.parse(localStorage.getItem('atlas-skills')).capital.length;press('Menu');await until(()=>one('.start'),'menu');return{text,asked,kept}`);

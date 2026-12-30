@@ -65,14 +65,14 @@ async function keyFor(secret, material) {
 }
 
 /** Total for a daily trail, or null when the answers could not come from the game's scoring rules
- * (medium: up to 150 an answer, plus 10 for each correct answer before it, up to 50). */
+ * (medium: up to 150 an answer, at least 60 for a right one with every hint used, plus 10 for each correct answer before it, up to 50). */
 export function trailTotal(scores, marks) {
   if (!Array.isArray(scores) || scores.length !== 10 || typeof marks !== "string" || !MARKS.test(marks)) return null;
   let streak = 0;
   let total = 0;
   for (let i = 0; i < 10; i++) {
     const bonus = Math.min(streak, 5) * 10;
-    const [min, max] = marks[i] === "f" ? [95 + bonus, 150 + bonus] : marks[i] === "p" ? [0, 149] : [0, 0];
+    const [min, max] = marks[i] === "f" ? [60 + bonus, 150 + bonus] : marks[i] === "p" ? [0, 149] : [0, 0];
     if (!whole(scores[i], min, max)) return null;
     streak = marks[i] === "f" ? streak + 1 : 0;
     total += scores[i];

@@ -5,7 +5,7 @@ import type {Round,ExtraAnswer} from '../lib/game';
 export function ChoiceRound({round:r,answer:a,onChange,answered}:{round:Round;answer:ExtraAnswer;onChange:(a:ExtraAnswer)=>void;answered:boolean}){
  return <div className={`choice-game choice-${r.type}`}>
   {r.type==='flag'&&<div className="flag-card" role="img" aria-label="Flag to identify"><CountryFlag code={r.target!.id}/></div>}
-  {r.type==='capital'&&<div className="choice-subject"><svg className="shape" viewBox="0 0 300 230" role="img" aria-label={`${r.target!.name} outline`}><path d={r.target!.shape}/></svg><CountryFlag code={r.target!.id}/></div>}
+  {r.type==='capital'&&<div className="choice-subject"><svg className="shape" data-region={r.target!.region} viewBox="0 0 300 230" role="img" aria-label={`${r.target!.name} outline`}><path d={r.target!.shape}/></svg><CountryFlag code={r.target!.id}/></div>}
   <div className="choice-options">{r.choices!.map((c,i)=>{
    const correct=i===r.answer,chosen=a.choice===i,flag=c.code??(r.type==='flag'&&answered?c.id:undefined);
    return <button type="button" key={c.id} className={`choice-option ${chosen?'selected':''} ${answered?(correct?'correct':chosen?'incorrect':'muted'):''}`} disabled={answered} aria-pressed={chosen} onClick={()=>onChange({choice:i})}>

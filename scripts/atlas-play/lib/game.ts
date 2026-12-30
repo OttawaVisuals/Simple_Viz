@@ -1,20 +1,21 @@
+import {HINT_WORTH,askable,cluesFor,hintsUsed,tellsApart,type Clue,type ClueMetric} from './clues.ts';
 import {countryDistance,findFraction,findRound} from './find-country.ts';
 import {generateLanguageRound,languageSource,formatSpeakers,type LanguageChallenge} from './languages.ts';
 export type Metric='population'|'area'|'life'|'happiness'|'density'|'forest'|'renewable'|'internet'|'gdp'|'co2'|'hdi'|'heightMale'|'heightFemale'|'doctorates'|'mobileTraffic'|'fixedTraffic'|'internetTraffic'|'calories'|'alcohol'|'patents'|'cattle';
-export type Kind='compare'|'insert'|'rank'|'topfive'|'gap'|'exception'|'pin'|'estimate'|'history'|'languages'|'flag'|'capital'|'whereis'|'find';
+export type Kind='compare'|'insert'|'rank'|'topfive'|'gap'|'exception'|'pin'|'estimate'|'history'|'languages'|'flag'|'capital'|'whereis'|'find'|'clues';
 export type Difficulty='easy'|'medium'|'hard';
 export type Random=()=>number;
 export type Options={difficulty?:Difficulty;cityMinimum?:number;rng?:Random;mixed?:boolean;about?:string};
-export type Country={id:string;name:string;shape:string;population:number;area:number;life:number;happiness:number|null;happyLow:number|null;happyHigh:number|null;doctorateLow?:number|null;doctorateHigh?:number|null;location:[number,number];worldPath:string;projection:{cos:number;scale:number;left:number;top:number};borders:string[];region:string;history:[number,number][]}&Partial<Record<Exclude<Metric,'population'|'area'|'life'|'happiness'>,number|null>>;
+export type Country={id:string;name:string;shape:string;schooling:number;population:number;area:number;life:number;happiness:number|null;happyLow:number|null;happyHigh:number|null;doctorateLow?:number|null;doctorateHigh?:number|null;location:[number,number];worldPath:string;projection:{cos:number;scale:number;left:number;top:number};borders:string[];region:string;history:[number,number][]}&Partial<Record<Exclude<Metric,'population'|'area'|'life'|'happiness'>,number|null>>;
 export type City={id:string;name:string;country:string;countryName?:string;population:number;lon:number;lat:number;point?:[number,number];capital?:boolean;year?:number;unName?:string;rank?:number};
 export type Source={label:string;unit?:string;source:string;year:string;url:string;definition:string;group?:string;coverage?:number;precision?:number};
-export type Dataset={countries:Country[];cities:City[];globalCities:City[];citySource:Source;metrics:Record<Metric,Source>;sources:Source[];unavailableTopics?:unknown[];normalized?:boolean};
+export type Dataset={countries:Country[];cities:City[];globalCities:City[];citySource:Source;metrics:Record<Metric,Source>;sources:Source[];clueSources?:Record<string,Source>;unavailableTopics?:unknown[];normalized?:boolean};
 /** One multiple-choice option. `code` is an ISO3 country code when a flag should be drawn. */
 export type Choice={id:string;label:string;code?:string;sub?:string};
-export type Round={type:Kind;metric:Metric;countries:Country[];target?:Country;city?:City;cities?:City[];options?:number[];choices?:Choice[];answer?:number;difficulty?:Difficulty;gapScore?:number;cuts?:[number,number];tolerance?:number;mapWorld?:boolean;estimateRange?:{min:number;max:number;step:number};cityMinimum?:number;language?:LanguageChallenge};
-export type ExtraAnswer={cities?:string[];ranking?:string[];choice?:number;estimate?:number;pin?:[number,number]};
-export const modeNames:Record<Kind,string>={compare:'Compare',insert:'Closest',rank:'Rank',topfive:'World cities',gap:'Guess the gap',exception:'Odd one out',pin:'Pin the city',estimate:'Estimate',history:'Then vs now',languages:'Languages',flag:'Flags',capital:'Capitals',whereis:'City to country',find:'Find the country'};
-export const choiceKinds:Kind[]=['flag','capital','whereis'];
+export type Round={type:Kind;metric:Metric;countries:Country[];target?:Country;city?:City;cities?:City[];options?:number[];choices?:Choice[];answer?:number;difficulty?:Difficulty;gapScore?:number;cuts?:[number,number];tolerance?:number;mapWorld?:boolean;estimateRange?:{min:number;max:number;step:number};cityMinimum?:number;language?:LanguageChallenge;clues?:Clue[]};
+export type ExtraAnswer={cities?:string[];ranking?:string[];choice?:number;estimate?:number;pin?:[number,number];hints?:number};
+export const modeNames:Record<Kind,string>={compare:'Compare',insert:'Closest',rank:'Rank',topfive:'World cities',gap:'Guess the gap',exception:'Odd one out',pin:'Pin the city',estimate:'Estimate',history:'Then vs now',languages:'Languages',flag:'Flags',capital:'Capitals',whereis:'City to country',find:'Find the country',clues:'Mystery country'};
+export const choiceKinds:Kind[]=['flag','capital','whereis','clues'];
 export const shuffle=<T,>(arr:T[],rng:Random=Math.random):T[]=>{const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 /** Deterministic generator for the daily trail: same text, same sequence. */
 export function seededRandom(text:string):Random{
@@ -147,6 +148,16 @@ function flagRound(data:Dataset,difficulty:Difficulty,rng:Random,about?:string):
  const target=shuffle(data.countries.filter(c=>!about||c.id===about),rng)[0],choices=shuffle([target,...others(data,target,difficulty,rng)],rng).map(c=>({id:c.id,label:c.name}));
  return{type:'flag',metric:'population',countries:[],target,choices,answer:choices.findIndex(c=>c.id===target.id),difficulty}
 }
+/** "Which country is this?": statistics, hints on request, and six countries that the numbers can tell apart. */
+function clueRound(data:Dataset,difficulty:Difficulty,rng:Random,about?:string):Round{
+ const pool=data.countries.filter(c=>about?c.id===about:askable(c,difficulty)),target=shuffle(pool.length?pool:data.countries,rng)[0];
+ const apart=shuffle(others(data,target,difficulty,rng,data.countries.length),rng).filter(c=>tellsApart(c,target,difficulty)),wrong=apart.slice(0,5);
+ // A small region can run out of clearly different countries.
+ for(const c of shuffle(data.countries,rng)){if(wrong.length>=5)break;if(c.id!==target.id&&!wrong.includes(c))wrong.push(c)}
+ const choices=shuffle([target,...wrong],rng).map(c=>({id:c.id,label:c.name}));
+ return{type:'clues',metric:'population',countries:[],target,choices,answer:choices.findIndex(c=>c.id===target.id),difficulty,clues:cluesFor(data,target)}
+}
+export const clueLabels:Record<ClueMetric,string>={schooling:'Time in school',population:'Population',area:'Land area',life:'Life expectancy',happiness:'Life satisfaction',density:'People per km²',forest:'Forest',renewable:'Renewable electricity',internet:'Internet users',gdp:'GDP per person',co2:'CO₂ per person',hdi:'Development index',heightMale:'Men’s height',heightFemale:'Women’s height',doctorates:'Adults with a doctorate',mobileTraffic:'Mobile data',fixedTraffic:'Fixed data',internetTraffic:'Internet data',calories:'Food supply',alcohol:'Alcohol',patents:'Patents',cattle:'Cattle per person'};
 function capitalRound(data:Dataset,difficulty:Difficulty,rng:Random,about?:string):Round{
  const eligible=data.countries.filter(c=>(!about||c.id===about)&&capitalOf(data,c.id)),target=shuffle(eligible,rng)[0],capital=capitalOf(data,target.id)!;
  // Harder versions offer the country's own large cities (Istanbul, not Ankara), the classic trap.
@@ -174,6 +185,7 @@ export function generateRound(data:Dataset,filter:Metric|'all',previous?:Kind,fe
  if(type==='languages')return generateLanguageRound(data,difficulty,rng);
  if(featured)return{type:'insert',metric:'area',countries:['FRA','PRT','BEL','SVN'].map(id=>data.countries.find(c=>c.id===id)!).sort((a,b)=>b.area-a.area),target:data.countries.find(c=>c.id==='LTU')!,difficulty};
  if(type==='flag')return flagRound(data,difficulty,rng,options.about);
+ if(type==='clues')return clueRound(data,difficulty,rng,options.about);
  if(type==='capital')return capitalRound(data,difficulty,rng,options.about);
  if(type==='whereis')return whereRound(data,difficulty,cityMinimum,rng,options.about);
  if(type==='find')return findRound(data,difficulty,rng,options.about);
@@ -199,7 +211,7 @@ export function generateRound(data:Dataset,filter:Metric|'all',previous?:Kind,fe
  * Not every country has every style, for example those with a contested capital. Avoids repeating the previous style when it can. */
 export function roundAbout(data:Dataset,about:string,previous:Kind|undefined,options:Options={}):Round{
  normalizeDataset(data);const rng=options.rng??Math.random,difficulty=options.difficulty??'medium';
- const kinds=(['flag','capital','whereis','estimate','find'] as Kind[]).filter(k=>k==='capital'?!!capitalOf(data,about):k==='whereis'?wherePool(data,difficulty,options.cityMinimum??1e6,about).length>0:true);
+ const kinds=(['flag','capital','whereis','estimate','find','clues'] as Kind[]).filter(k=>k==='capital'?!!capitalOf(data,about):k==='whereis'?wherePool(data,difficulty,options.cityMinimum??1e6,about).length>0:true);
  const fresh=kinds.filter(k=>k!==previous);return generateRound(data,'all',previous,false,shuffle(fresh,rng)[0],{...options,difficulty,rng,about})
 }
 export function isCorrect(r:Round,selection:number|null,order:Country[]){if(r.type==='compare')return selection!==null&&Number(r.countries[selection]?.[r.metric])===Math.max(...r.countries.map(c=>Number(c[r.metric])));if(r.type==='insert')return selection===closestIndex(r);const sorted=[...r.countries].sort((a,b)=>Number(b[r.metric])-Number(a[r.metric]));return order.length===sorted.length&&order.every((c,i)=>c.id===sorted[i].id)}
@@ -225,6 +237,7 @@ export function scoreAnswer(r:Round,selection:number|null,order:Country[],a:Extr
  if(r.type==='pin')return{fraction:Math.max(0,1-pinDistance(r,a.pin!)/(3*(r.tolerance??100))),correct};
  if(r.type==='estimate')return{fraction:Math.max(0,1-Math.abs(a.estimate!-Number(r.countries[0][r.metric]))/(3*r.tolerance!)),correct};
  if(r.type==='insert'&&!correct){const t=Number(r.target![r.metric]),runnerUp=nearGaps(r)[1];return{fraction:selection!==null&&relativeGap(Number(r.countries[selection][r.metric]),t)===runnerUp?.4:0,correct}}
+ if(r.type==='clues')return{fraction:correct?HINT_WORTH[hintsUsed(a)]:0,correct};
  return{fraction:correct?1:0,correct}
 }
 export const difficultyMultiplier:Record<Difficulty,number>={easy:1,medium:1.5,hard:2};
@@ -241,12 +254,14 @@ export function roundSource(data:Dataset,r:Round):Source{
  if(r.type==='whereis')return{...data.citySource,label:'World cities',unit:undefined};
  if(r.type==='capital')return{...data.citySource,label:'Capital cities',unit:undefined,definition:'Capitals as flagged in the UN urban-area file. Countries with split or contested capitals are not asked.'};
  if(r.type==='flag')return{label:'National flags',source:'flag-icons · MIT licence',year:'Current flags',url:'https://github.com/lipis/flag-icons',definition:'National flags as drawn in the open flag-icons set, matched by ISO 3166 code.'};
+ if(r.type==='clues')return{label:'Country statistics',source:'World Bank, UNDP, FAO and others',year:'mostly 2023',url:data.metrics.population.url,definition:'Every figure is listed with its source and year under “The data”.'};
  if(r.type==='history')return data.sources[1];if(r.type==='exception')return data.sources[2];return data.metrics[r.metric]
 }
 const formatKm=(km:number)=>`${Math.max(1,Math.round(km>=200?Math.round(km/10)*10:km)).toLocaleString('en-US')} km`;
 export const withThe=(c:Country)=>['USA','GBR','NLD','PHL','ARE'].includes(c.id)?`the ${c.name}`:c.name;
 export function explanation(r:Round,a:ExtraAnswer){
  if(r.type==='find'){const km=countryDistance(r.target!,a.pin!),name=withThe(r.target!);return km===0?`Your pin is in ${name}.`:`Your pin was ${formatKm(km)} from ${name}.`+(km<=r.tolerance!?` Within ${r.tolerance} km counts as correct.`:'')}
+ if(r.type==='clues'){const n=hintsUsed(a);return `This is ${withThe(r.target!)}.`+(a.choice===r.answer&&n?` With ${n} hint${n===1?'':'s'}, it earned ${Math.round(HINT_WORTH[n]*100)}% of the points.`:'')}
  if(r.type==='flag')return `This is the flag of ${r.target!.name}.`;
  if(r.type==='capital'){const chosen=a.choice!==undefined?r.choices![a.choice]:undefined;return `${r.city!.name} is the capital of ${r.target!.name}.`+(chosen&&chosen.id!==r.city!.id?` ${chosen.label} is not.`:'')}
  if(r.type==='whereis')return `${r.city!.name} is in ${r.target!.name}. About ${formatValue(r.city!.population,'population')} people live in its urban area (UN, 2025).`;
@@ -275,7 +290,7 @@ export function answerSummary(r:Round):string{
  case 'find':return `${r.target!.name}, ${r.target!.region}`;
  case 'pin':return `${r.city!.name}, ${r.city!.countryName}`;
  case 'estimate':return formatValue(Number(r.countries[0][r.metric]),r.metric);
- case 'flag':case 'whereis':return r.target!.name;
+ case 'flag':case 'whereis':case 'clues':return r.target!.name;
  case 'capital':return r.city!.name;
  }
 }

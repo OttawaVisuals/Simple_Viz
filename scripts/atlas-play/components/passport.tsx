@@ -5,6 +5,7 @@ import {worldUrl} from "../assets";
 import {REGIONS,mapPoint,mapWindows,type Passport} from "../lib/passport";
 import {SMALL} from "../lib/find-country";
 import type {Country,Dataset} from "../lib/game";
+import {MiniCard} from "./postcard";
 import {CountryPage} from "./country-page";
 import {badges,newBadges} from "../lib/badges";
 import {BadgeNews,BadgeRings} from "./badges";
@@ -44,10 +45,10 @@ export function LitMap({countries,passport,ids,onOpen}:{countries:Country[];pass
 }
 /** Countries stamped for the first time in the run just finished. */
 export function NewStamps({countries,passport,ids,count,onOpen}:{countries:Country[];passport:Passport;ids:string[];count:number;onOpen:()=>void}){
- return <section className="new-stamps" aria-label="New passport stamps">
-  <h3>{ids.length?"New in your passport":"No new passport stamps"}</h3>
+ return <section className="new-stamps" aria-label="New postcards">
+  <h3>{ids.length?`${ids.length} new postcard${ids.length===1?"":"s"}`:"No new postcards"}</h3>
   <BadgeNews list={newBadges(countries,passport,ids)}/>
-  {ids.length>0&&<ul>{ids.map(id=><li key={id}><CountryFlag code={id}/>{countries.find(c=>c.id===id)?.name}</li>)}</ul>}
+  {ids.length>0&&<ul className="card-wall">{countries.filter(c=>ids.includes(c.id)).map(c=><MiniCard key={c.id} country={c}/>)}</ul>}
   <button type="button" className="pill" onClick={onOpen}>Open passport · {count} of {countries.length} <ArrowRight size={15}/></button>
  </section>
 }

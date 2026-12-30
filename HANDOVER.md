@@ -7,6 +7,17 @@
 
 # Handover
 
+## Atlas Play first question and lit map — 2026-12-30
+
+- **First visit** opens on question one, on easy, instead of a page with a Play button. "See all game modes" is under the question.
+- **Results** show a world map where the countries from that run light up. After a first run the main button is "Light up more" (missing countries). It used to be the daily trail.
+- **Start screen** opens with the player's map and count. Play (Classic) is now the main button, with Daily trail second and Survival third. Review and the streak moved below the games.
+- **Faster:** a new question appears in about 0.3 seconds, down from about 1.2.
+- "Was this clear?" is hidden during a run until a question is reported.
+- Head-to-head titles for the two opening measures now read "Which country has more people?" and "Which country has more land?". "Larger" was avoided because the figures are land area without water.
+- Watch: fewer people may start the daily trail now that it is second.
+- Validation: all checks, and the page test covers the first visit at three phone sizes, the lit map and the hidden form. Not tested on a real phone.
+
 ## Atlas Play "Find the country" — 2026-12-28
 
 - New fourteenth style: a country is named and the player taps it on the world map. It is in every mode, review, region runs, hunts and practice.

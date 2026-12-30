@@ -136,9 +136,15 @@ Refresh from this directory: `python scripts/fetch-languages.py`, then `node scr
 
 **Strengths and practice** (`lib/skills.ts`, `components/strengths.tsx`). `atlas-skills` keeps the last 20 right/wrong answers per question style; a style is rated from three answers. Second tries are left out, and so are progress links. `drillRounds` plans ten different questions in one style. Checked, with country pages, by `scripts/check-learning.mjs`.
 
-**First visit.** A browser with no saved play sees one Play button (Classic, easy). `atlas-met` is set after the first finished run or "See all game modes".
+**First visit.** A browser with no saved play opens straight on question one of a Classic run on easy (`welcome` in `app/page.tsx`). Nothing is saved before an answer. "See all game modes" leaves for the start screen. A challenge or progress link still shows its own card first, and someone who quits the first run sees one Play button. `atlas-met` is set after the first finished run or "See all game modes". The first results lead on to "Light up more", a run about countries without a stamp.
 
-**Start screen.** The three games come first. The leaderboard folds out under the daily trail and the settings under Classic. "More ways to play" holds region runs, strengths and the custom game. For returning players on phones the introduction is hidden, and on small phones (up to 360 wide, or a screen up to 700 tall) each game is one row without a description. All three games then fit on the full screen at 375 × 812, 375 × 667 and 320 × 568, even with a streak and a review showing; the page test checks this. A browser's own bars take some of that height. Add new modes under "More ways to play".
+**Start screen.** `HomeMap` (`components/passport.tsx`) comes first: the world map with stamped countries lit, and the count. Then the three games: Play (Classic) as the main button, Daily trail, Survival. Review, the day streak and "More ways to play" follow. The settings fold out under Play and the leaderboard under the daily trail; on small phones (up to 360 wide, or a screen up to 700 tall) both move below the games. The map and all three games fit on the full screen at 375 × 812, 375 × 667 and 320 × 568, and so does the first question of a first visit; the page test checks this. A browser's own bars take some of that height. Add new modes under "More ways to play".
+
+**Lit map.** `LitMap` on the results screen lights up the countries stamped in that run, one after another. Countries under `SMALL` km² also get a dot, because their outline can be under a pixel wide on a phone.
+
+**Motion.** A new question is complete within about 0.3 seconds (`components/quiz-motion.tsx`). Keep it there: players see it ten times a run.
+
+**Feedback form.** Hidden during a run until "Report this question" is used, and shown on the other screens.
 
 **Phone layout.** While playing at 760px or narrower, the two top bars are hidden (✕ leaves the run) and the action bar stays at the bottom. "Check answer" exists only for both map questions and estimates (`needsCheck` in `app/page.tsx`); every other answer is checked as soon as it is chosen, so there the bar appears with "Next question". The page test fails if a button or slider ends up out of reach. Titles carry the question: `extraHelp` holds a line only where the title is not enough.
 

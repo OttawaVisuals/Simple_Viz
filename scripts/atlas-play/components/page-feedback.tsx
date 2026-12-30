@@ -16,7 +16,7 @@ function currentContext(){
  return context.slice(0,20).map(value=>value.slice(0,200));
 }
 
-export const PageFeedback=forwardRef<FeedbackHandle>(function PageFeedback(_,ref){
+export const PageFeedback=forwardRef<FeedbackHandle,{playing:boolean;turn:number}>(function PageFeedback({playing,turn},ref){
  const section=useRef<HTMLElement>(null);
  const [report,setReport]=useState<FeedbackReport|null>(null);
  const [openCount,setOpenCount]=useState(0);
@@ -27,6 +27,8 @@ export const PageFeedback=forwardRef<FeedbackHandle>(function PageFeedback(_,ref
  const [failed,setFailed]=useState(false);
  useImperativeHandle(ref,()=>({report(value){if(sending)return;setReport(value);setStatus('');setFailed(false);setOpenCount(count=>count+1);}}),[sending]);
  useEffect(()=>{if(!openCount)return;section.current?.scrollIntoView({behavior:'instant',block:'center'});section.current?.querySelector<HTMLTextAreaElement>('textarea')?.focus({preventScroll:true});},[openCount]);
+ // During a run the form stays out of the way until a question is reported. A sent report's thank-you goes with the next question.
+ useEffect(()=>{if(!sending&&!report&&!failed)setStatus('');},[turn,playing]);
  async function submit(event:FormEvent<HTMLFormElement>){
   event.preventDefault();
   if(sending)return;
@@ -44,7 +46,7 @@ export const PageFeedback=forwardRef<FeedbackHandle>(function PageFeedback(_,ref
   }catch{setFailed(true);setStatus('Could not send. Please try again, or email ');}
   finally{setSending(false);}
  }
- return <section id="page-feedback" ref={section} className="page-feedback" data-feedback aria-labelledby="feedback-heading">
+ return <section id="page-feedback" ref={section} className="page-feedback" hidden={playing&&!report&&!status} data-feedback aria-labelledby="feedback-heading">
   <div className="feedback-head"><div><p className="feedback-kicker">Private feedback</p><h2 id="feedback-heading">Was this clear?</h2><p className="feedback-copy">Your response is private and helps improve this page.</p></div>
    <div className="feedback-choices" role="group" aria-label="Clarity rating">{ratings.map(([value,label])=><button key={value} className="feedback-choice" type="button" disabled={sending} aria-pressed={rating===value} onClick={()=>{setRating(value);setStatus('');setFailed(false);}}>{label}</button>)}</div>
   </div>

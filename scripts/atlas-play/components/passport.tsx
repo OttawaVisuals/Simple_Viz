@@ -3,25 +3,49 @@ import {ArrowLeft,ArrowRight,Check} from "lucide-react";
 import {CountryFlag} from "./country-flag";
 import {worldUrl} from "../assets";
 import {REGIONS,mapPoint,mapWindows,type Passport} from "../lib/passport";
+import {SMALL} from "../lib/find-country";
 import type {Country,Dataset} from "../lib/game";
 import {CountryPage} from "./country-page";
 import {badges,newBadges} from "../lib/badges";
 import {BadgeNews,BadgeRings} from "./badges";
 const dateText=(day:string)=>new Date(day+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
 
-/** The row on the start screen. */
-export function PassportRow({countries,passport,onOpen}:{countries:Country[];passport:Passport;onOpen:()=>void}){
+/** The world with stamped countries lit. `fresh` ones light up one after another. Small countries also get a dot, because their outline can be under a pixel wide on a phone. */
+function StampMap({countries,passport,fresh=[],onOpen}:{countries:Country[];passport:Passport;fresh?:string[];onOpen:()=>void}){
+ const count=countries.filter(c=>passport[c.id]).length,step=Math.min(150,1500/Math.max(1,fresh.length));
+ const look=(c:Country)=>{const i=fresh.indexOf(c.id);return{className:!passport[c.id]?"open":i<0?"stamped":"stamped fresh",style:i<0?undefined:{animationDelay:`${Math.round(300+i*step)}ms`}}};
+ return <button type="button" className="stamp-map" onClick={onOpen} aria-label={`Map with ${count} of ${countries.length} countries lit up. Opens your passport.`}>
+  <svg viewBox={mapWindows.World.join(" ")} aria-hidden="true">
+   <image href={worldUrl} width="720" height="360"/>
+   {countries.map(c=><path key={c.id} d={c.worldPath} {...look(c)}/>)}
+   {countries.filter(c=>passport[c.id]&&c.area<SMALL).map(c=>{const[x,y]=mapPoint(c);return <circle key={c.id} cx={x} cy={y} r="3.5" {...look(c)}/>})}
+  </svg>
+ </button>
+}
+/** The top of the start screen for someone who has played: their map, and how much of it is lit. */
+export function HomeMap({countries,passport,onOpen}:{countries:Country[];passport:Passport;onOpen:()=>void}){
  const total=countries.length,count=countries.filter(c=>passport[c.id]).length;
- return <section className="passport-row" aria-label="Passport">
-  <strong>Passport</strong>
-  <div><p>{count?`${count} of ${total} countries stamped.`:`Correct answers stamp countries. Can you collect all ${total}?`}</p><div className="passport-bar" aria-hidden="true"><i style={{width:`${count/total*100}%`}}/></div></div>
-  <button type="button" className="pill" onClick={onOpen}>Open passport <ArrowRight size={15}/></button>
+ return <section className="home-map" aria-label="Your map">
+  <StampMap countries={countries} passport={passport} onOpen={onOpen}/>
+  <div className="home-count"><h1>{count===total?"The whole world":count?`${count} of ${total} countries`:"How well do you know the world?"}</h1>
+   <button type="button" className="text-button" onClick={onOpen}>Open passport <ArrowRight size={15}/></button></div>
+  <div className="passport-bar" aria-hidden="true"><i style={{width:`${count/total*100}%`}}/></div>
+  {!count&&<p>Each right answer lights up a country.</p>}
+ </section>
+}
+/** On the results screen: the countries stamped in this run light up. */
+export function LitMap({countries,passport,ids,onOpen}:{countries:Country[];passport:Passport;ids:string[];onOpen:()=>void}){
+ const left=countries.filter(c=>!passport[c.id]).length;
+ return <section className="lit-map" aria-label="Countries you lit up">
+  <StampMap countries={countries} passport={passport} fresh={ids} onOpen={onOpen}/>
+  <h3>You lit up {ids.length} {ids.length===1?"country":"countries"}</h3>
+  <p>{left?`${left} to go. `:"That is the whole world. "}Your map is saved in this browser.</p>
  </section>
 }
 /** Countries stamped for the first time in the run just finished. */
 export function NewStamps({countries,passport,ids,count,onOpen}:{countries:Country[];passport:Passport;ids:string[];count:number;onOpen:()=>void}){
  return <section className="new-stamps" aria-label="New passport stamps">
-  <h3>{ids.length?`${ids.length} new passport stamp${ids.length===1?"":"s"}`:"No new passport stamps"}</h3>
+  <h3>{ids.length?"New in your passport":"No new passport stamps"}</h3>
   <BadgeNews list={newBadges(countries,passport,ids)}/>
   {ids.length>0&&<ul>{ids.map(id=><li key={id}><CountryFlag code={id}/>{countries.find(c=>c.id===id)?.name}</li>)}</ul>}
   <button type="button" className="pill" onClick={onOpen}>Open passport · {count} of {countries.length} <ArrowRight size={15}/></button>

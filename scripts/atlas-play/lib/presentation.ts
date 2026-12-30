@@ -29,7 +29,7 @@ export function questionTitle(r:Round):string{
  case 'gap':return `${subject[0].toUpperCase()+subject.slice(1)}: ${name} ÷ ${r.countries[1].name}?`;
  case 'insert':return `Which country is closest to ${r.target!.name} by ${subject}?`;
  case 'rank':return `Rank 3 countries by ${subject}.`;
- case 'compare':return `Which country has the higher ${subject}?`;
+ case 'compare':return r.metric==='population'?'Which country has more people?':r.metric==='area'?'Which country has more land?':`Which country has the higher ${subject}?`;
  case 'estimate':{
  const questions:Partial<Record<Metric,string>>={renewable:`What percentage of ${name}’s electricity comes from renewables?`,forest:`What percentage of ${name}’s land is forest?`,internet:`What percentage of people in ${name} use the internet?`,doctorates:`What percentage of adults aged 25–64 in ${name} have a doctorate?`,life:`What is life expectancy in ${name}?`,happiness:`How highly do people in ${name} rate their lives, out of 10?`,hdi:`What is ${name}’s Human Development Index?`,heightMale:`How tall are men in ${name}, on average at age 18?`,heightFemale:`How tall are women in ${name}, on average at age 18?`,calories:`How many food calories are available per person per day in ${name}?`,alcohol:`How many litres of pure alcohol are consumed per adult per year in ${name}?`};
  return questions[r.metric]??`What is ${name}’s ${subject}?`;
